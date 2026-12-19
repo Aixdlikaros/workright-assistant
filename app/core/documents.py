@@ -60,13 +60,25 @@ def _or_pending(value: str, label: str = "") -> str:
     return value if value else f"{PENDING}{label}"
 
 
+def _cn_date(day: dt.date | None, fallback: str = "") -> str:
+    """中文日期文本（2026年12月19日）。
+
+    不要用 ``strftime("%Y年%m月%d日")``：strftime 的格式串要过 C 库的 locale
+    编码，在非中文 locale 下（CI 的 C locale、英文版 Windows）会抛
+    UnicodeEncodeError。f-string 走 int 的格式化，没有 locale 依赖。
+    """
+    if day is None:
+        return fallback
+    return f"{day.year}年{day.month:02d}月{day.day:02d}日"
+
+
 def _fact_lines(session, issue: Issue) -> list[str]:
     events = services.list_events(session, issue_id=issue.id)
     facts = [e for e in events if e.kind in (KIND_FACT, KIND_NOTICE)]
     lines: list[str] = []
     for event in facts:
         day = services.event_display_date(event)
-        date_text = day.strftime("%Y年%m月%d日") if day else f"{UNCONFIRMED}日期"
+        date_text = _cn_date(day) if day else f"{UNCONFIRMED}日期"
         evidence_note = "" if event.evidence else NO_EVIDENCE
         detail = ""
         if event.description.strip():
@@ -116,7 +128,7 @@ def build_arbitration_application(session, issue: Issue) -> tuple[str, str]:
     lines.append("二、事实与理由")
     if issue.start_date:
         lines.append(
-            f"申请人于 {issue.start_date.strftime('%Y年%m月%d日')} 到被申请人处工作，"
+            f"申请人于 {_cn_date(issue.start_date)} 到被申请人处工作，"
             f"岗位为{_or_pending(issue.position, '岗位')}。"
         )
     if issue.dispute_summary.strip():
@@ -131,7 +143,7 @@ def build_arbitration_application(session, issue: Issue) -> tuple[str, str]:
     else:
         lines.append(f"{UNCONFIRMED}尚未记录日期明确的事实，请在日历中补充后重新生成。")
     if issue.end_date:
-        lines.append(f"双方劳动关系于 {issue.end_date.strftime('%Y年%m月%d日')} 解除或终止。")
+        lines.append(f"双方劳动关系于 {_cn_date(issue.end_date)} 解除或终止。")
     lines.append(
         "上述事实中，已登记证据材料的部分见本申请书第三部分及证据目录；"
         "标注" + NO_EVIDENCE + "的部分目前尚无关联证据，申请人将另行补充。"
@@ -149,7 +161,7 @@ def build_arbitration_application(session, issue: Issue) -> tuple[str, str]:
     lines.append(f"{_or_pending(profile['commission'], '劳动人事争议仲裁委员会名称')}")
     lines.append("")
     lines.append(f"申请人（签名）：{PENDING}")
-    lines.append(f"{dt.date.today().strftime('%Y年%m月%d日')}")
+    lines.append(f"{_cn_date(dt.date.today())}")
     lines.append("")
     lines.append("—— 生成说明（提交前请删除本段）——")
     lines.append(
@@ -172,7 +184,7 @@ def build_evidence_catalog(session, issue: Issue) -> tuple[str, str]:
             lines.append(f"{number}｜{name}｜{note}｜{PENDING}")
     lines.append("")
     lines.append("提交人（签名）：" + PENDING)
-    lines.append(f"提交日期：{dt.date.today().strftime('%Y年%m月%d日')}")
+    lines.append(f"提交日期：{_cn_date(dt.date.today())}")
     return title, "\n".join(lines)
 
 
@@ -180,7 +192,7 @@ def build_facts_reasons(session, issue: Issue) -> tuple[str, str]:
     title = "事实与理由"
     lines = [f"一、基本情况"]
     lines.append(
-        f"申请人于 {issue.start_date.strftime('%Y年%m月%d日') if issue.start_date else PENDING}"
+        f"申请人于 {_cn_date(issue.start_date) if issue.start_date else PENDING}"
         f" 到被申请人处工作，岗位{_or_pending(issue.position, '岗位')}，"
         f"约定工资{_or_pending(issue.wage_agreed, '约定工资')}，"
         f"实际发放{_or_pending(issue.wage_actual, '实际工资')}。"
@@ -211,7 +223,7 @@ def build_demand_letter(session, issue: Issue) -> tuple[str, str]:
         f"致：{_or_pending(issue.employer, '用人单位全称')}",
         "",
         f"本人{_or_pending(profile['name'], '姓名')}，自 "
-        f"{issue.start_date.strftime('%Y年%m月%d日') if issue.start_date else PENDING} 起在你单位工作，"
+        f"{_cn_date(issue.start_date) if issue.start_date else PENDING} 起在你单位工作，"
         f"岗位{_or_pending(issue.position, '岗位')}。",
         "",
         "现就以下事项提出书面诉求：",
@@ -228,7 +240,7 @@ def build_demand_letter(session, issue: Issue) -> tuple[str, str]:
         "",
         f"提出人：{_or_pending(profile['name'], '姓名')}",
         f"联系电话：{_or_pending(profile['phone'], '电话')}",
-        f"日期：{dt.date.today().strftime('%Y年%m月%d日')}",
+        f"日期：{_cn_date(dt.date.today())}",
         "",
         "—— 说明：本函为沟通用文本，不构成法律意见；发送前建议先请法律援助或工会核对措辞。",
     ]
@@ -279,7 +291,7 @@ def build_civil_complaint(session, issue: Issue) -> tuple[str, str]:
     lines.append("二、事实与理由")
     if issue.start_date:
         lines.append(
-            f"原告于 {issue.start_date.strftime('%Y年%m月%d日')} 入职被告处，"
+            f"原告于 {_cn_date(issue.start_date)} 入职被告处，"
             f"岗位为{_or_pending(issue.position, '岗位')}。"
         )
     if issue.dispute_summary.strip():
@@ -292,7 +304,7 @@ def build_civil_complaint(session, issue: Issue) -> tuple[str, str]:
         for idx, line in enumerate(facts, start=1):
             lines.append(f"（{idx}）{line}")
     if issue.end_date:
-        lines.append(f"双方劳动关系于 {issue.end_date.strftime('%Y年%m月%d日')} 解除或终止。")
+        lines.append(f"双方劳动关系于 {_cn_date(issue.end_date)} 解除或终止。")
     lines.append("")
     lines.append("三、仲裁前置情况")
     lines.append(
@@ -316,7 +328,7 @@ def build_civil_complaint(session, issue: Issue) -> tuple[str, str]:
     lines.append(f"{PENDING}人民法院")
     lines.append("")
     lines.append("具状人（签名）：" + PENDING)
-    lines.append(f"{dt.date.today().strftime('%Y年%m月%d日')}")
+    lines.append(f"{_cn_date(dt.date.today())}")
     lines.append("")
     lines.append("附：1. 本起诉状副本　" + PENDING + " 份；2. 证据材料　" + PENDING + " 份；"
                  "3. 原告身份证明复印件 1 份；4. 仲裁裁决书复印件 1 份。")
