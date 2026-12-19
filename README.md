@@ -104,9 +104,11 @@
 
 ### 方式一：直接用 exe
 
-从 [Releases](https://github.com/Aixdlikaros/workright-assistant/releases) 下载 `劳动者维权助手.exe`，双击即可，不需要装 Python。
+从 [Releases](https://github.com/Aixdlikaros/workright-assistant/releases) 下载 `WorkRightsAssistant-v4.0.0.exe`，双击即可，不需要装 Python。
 
 > 首次启动需要 5～10 秒（单文件要解压，杀毒软件还会扫一遍），期间没有窗口是正常的。
+>
+> 如果双击只弹一个蓝色 SmartScreen 警告框，点「更多信息」→「仍要运行」，或先执行 `Unblock-File .\WorkRightsAssistant-v4.0.0.exe`。
 
 ### 方式二：从源码跑
 

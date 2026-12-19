@@ -34,3 +34,7 @@ desktop.ini
 # 本地专用说明（含本机绝对路径，不入库）
 00-先看这里.md
 
+# 发布用临时产物
+*.exe
+_release_notes.md
+
