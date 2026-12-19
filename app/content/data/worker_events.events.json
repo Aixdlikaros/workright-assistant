@@ -1,0 +1,167 @@
+{
+  "_note": [
+    "这一层只做路由，不写法律结论：条文、倍数、天数一律在 rules 层，本层只负责把人送到那几条面前。",
+    "检查器（tools/lint_content.py check_events）会挡：rules 里的 id 在标准层不存在、route 不是 flow/rules/referral 之一、",
+    "stage 不在 Situation 枚举里、某个阶段一个事件都没声明、标签重复或长到芯片放不下、没挂任何条目、缺 label/why/exit。",
+    "why 和 exit 是给用户看的白话，属于要核对的内容：不许出现数字（本层没有条号可指）、不许写死剩余天数，",
+    "exit 必须点名一个真的出口（12348 / 法律援助 / 劳动监察 / 12333 / 仲裁 / 工会）。"
+  ],
+  "version": 1,
+  "ask": "哪一件事目前最影响你？",
+  "note": "先选一项。其余各项在「查询法定标准」中同样可以查阅，不会因本次未选而缺失。",
+  "events": [
+    {
+      "id": "arrears",
+      "label": "工资或加班费未支付",
+      "stages": [
+        "employed",
+        "left"
+      ],
+      "route": "flow",
+      "why": "欠付数额、欠付月份、尚可主张的剩余时间，完成本组问题后即可得出。",
+      "rules": [
+        "payday",
+        "final_pay",
+        "overtime_unpaid",
+        "payment_order"
+      ],
+      "exit": "能否追回、最终可获数额，本应用不作判断。请拨打 12348 免费咨询，或携带材料到法律援助中心当面咨询。"
+    },
+    {
+      "id": "no_contract",
+      "label": "未签订书面劳动合同",
+      "stages": [
+        "before_start",
+        "employed",
+        "left"
+      ],
+      "route": "flow",
+      "why": "未签订合同同时影响两项内容：可主张的差额，以及劳动关系由谁举证。本组问题将两者分开确认。",
+      "rules": [
+        "contract_deadline",
+        "no_contract_double",
+        "required_terms",
+        "contract_copy"
+      ],
+      "exit": "事实劳动关系的认定取决于现有材料，需由劳动监察或法律援助判断，本应用不作认定。"
+    },
+    {
+      "id": "dismissed",
+      "label": "被解除，或被要求自行离职",
+      "stages": [
+        "employed",
+        "left"
+      ],
+      "route": "rules",
+      "why": "先区分三类款项：正常离职的经济补偿、单位违法解除的赔偿、当月工资。三者依据的不是同一条文。",
+      "rules": [
+        "illegal_dismiss",
+        "severance_formula",
+        "notice_period",
+        "probation_illegal"
+      ],
+      "exit": "本次解除是否违法，需结合单位给出的理由与证据判断，本应用不作判断，请咨询法律援助或律师；拨打 12348 可免费咨询。"
+    },
+    {
+      "id": "change_pay",
+      "label": "调岗、降薪、罚款扣款",
+      "stages": [
+        "employed",
+        "left"
+      ],
+      "route": "rules",
+      "why": "三者的举证方不同：由谁提出变更、是否有书面记录、扣款是否超过法定限度，需分别确认。",
+      "rules": [
+        "change_written",
+        "pay_cut_burden",
+        "fine_deduction"
+      ],
+      "exit": "本次调岗是否合法、该笔扣款是否有效，需按合同与通知确定，本应用不作判断，请向劳动监察或法律援助咨询。"
+    },
+    {
+      "id": "insurance",
+      "label": "未缴纳社保，或按最低基数缴纳",
+      "stages": [
+        "before_start",
+        "employed",
+        "left"
+      ],
+      "route": "rules",
+      "why": "社保争议多数不属仲裁受理范围，由征收机构与劳动监察办理。先确认由谁办理、向何处反映。",
+      "rules": [
+        "insurance_deadline",
+        "insurance_report",
+        "insurance_missed",
+        "waive_insurance",
+        "quit_for_no_insurance"
+      ],
+      "exit": "补缴的口径与年限由当地征收机构确定，本应用不作判断；请先到劳动监察窗口咨询，或拨打 12333。"
+    },
+    {
+      "id": "probation",
+      "label": "试用期：工资、转正、退回",
+      "stages": [
+        "before_start",
+        "employed"
+      ],
+      "route": "rules",
+      "why": "试用期的期限、工资下限、以不合格为由解除，法律均设有上限，这几条不必了解案情即可回答。",
+      "rules": [
+        "probation_length",
+        "probation_wage",
+        "probation_dismiss",
+        "probation_illegal"
+      ],
+      "exit": "本次以不符合录用条件为由的解除是否成立，取决于单位是否事先书面明确条件，本应用不作判断，请咨询法律援助。"
+    },
+    {
+      "id": "deadline",
+      "label": "不清楚剩余时间",
+      "stages": [
+        "employed",
+        "left"
+      ],
+      "route": "flow",
+      "why": "仲裁时效的起算点与剩余天数，取决于若干具体日期。填写后直接给出日期，不给出区间。",
+      "rules": [
+        "arbitration_limitation",
+        "inspection_window",
+        "award_deadline"
+      ],
+      "exit": "是否存在时效中断、中止需由有权机关认定。即使认为期限可能届满，也不宜自行放弃，请先拨打 12348 或到仲裁委立案窗口咨询。"
+    },
+    {
+      "id": "how_to_file",
+      "label": "了解仲裁如何申请、向何处申请",
+      "stages": [
+        "employed",
+        "left"
+      ],
+      "route": "rules",
+      "why": "哪些争议由仲裁委员会受理、哪些归法院管辖、一次裁决何时生效，这些是法定常数，先确认再行动。",
+      "rules": [
+        "covered_disputes",
+        "award_final",
+        "award_deadline",
+        "who_proves"
+      ],
+      "exit": "本案应确定何种案由、材料是否齐备，本应用不作判断，仲裁委立案窗口与法律援助均可免费咨询。"
+    },
+    {
+      "id": "other",
+      "label": "其他情况，或暂无法说明",
+      "stages": [
+        "before_start",
+        "employed",
+        "left"
+      ],
+      "route": "referral",
+      "why": "无法归类不影响咨询。携带已有材料，先由工作人员听取完整陈述，比自己归类更省时间。",
+      "rules": [
+        "covered_disputes",
+        "who_proves"
+      ],
+      "exit": "下列电话与窗口均免费。请携带劳动合同、工资记录、聊天记录，到法律援助中心当面咨询。"
+    }
+  ]
+}

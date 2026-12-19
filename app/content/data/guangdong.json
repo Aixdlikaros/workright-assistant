@@ -1,0 +1,156 @@
+{
+  "id": "guangdong",
+  "name": "广东省",
+  "version": "0.1.0",
+  "reviewed": false,
+  "review_note": "本文件所有数字与文号均待法律/人社专业志愿者核对后方可上线。核对人字段为空时，App 必须在界面上显示『未经专业核对』标记。",
+  "minimum_wage": {
+    "effective_from": "2026-09-01",
+    "source_document": "广东省人民政府关于调整我省最低工资标准的通知",
+    "source_document_no": "粤府函〔2026〕188号",
+    "monthly_unit": "元/月",
+    "part_time_unit": "元/小时",
+    "tiers": [
+      {
+        "tier": "一类",
+        "monthly_full_time": {
+          "广州": 2680,
+          "深圳": 2700
+        },
+        "hourly_part_time": 25.4,
+        "cities": [
+          "广州",
+          "深圳"
+        ]
+      },
+      {
+        "tier": "二类",
+        "monthly_full_time": 2300,
+        "hourly_part_time": 21.9,
+        "cities": [
+          "珠海",
+          "佛山",
+          "东莞",
+          "中山"
+        ]
+      },
+      {
+        "tier": "三类",
+        "monthly_full_time": 2040,
+        "hourly_part_time": 20.2,
+        "cities": [
+          "汕头",
+          "韶关",
+          "河源",
+          "梅州",
+          "惠州",
+          "汕尾",
+          "江门",
+          "阳江",
+          "湛江",
+          "茂名",
+          "肇庆",
+          "清远",
+          "潮州",
+          "揭阳",
+          "云浮"
+        ]
+      }
+    ],
+    "notes": [
+      "一类地区广州与深圳数额不同，故一裁终局阈值必须按具体城市取值，不能按省平均。",
+      "最低工资标准不含加班费、中夜班/高温/有毒有害津贴、以及法律规定的劳动者福利待遇，故不能把最低工资当作加班费基数。",
+      "一裁终局阈值 = 当地月最低工资标准 × 12，随本标准年度调整而变化。此项是年度必更新项，须在 App 内设到期提醒。"
+    ]
+  },
+  "pension_contribution_floor": {
+    "value": 5510,
+    "unit": "元/月",
+    "effective_from": "2026-01-01",
+    "scope": "全省企业职工基本养老保险缴费基数下限统一，不再划分片区",
+    "issuing": "广东省人社厅、省财政厅、省税务局联合通知",
+    "review_status": "待核对：该数字来自新闻转载，未见原始文号"
+  },
+  "jurisdiction": {
+    "arbitration_commission": [
+      "用人单位所在地（注册地或主要办事机构所在地）的劳动人事争议仲裁委员会",
+      "劳动合同履行地的劳动人事争议仲裁委员会",
+      "双方分别向上述两地申请的，由劳动合同履行地管辖"
+    ],
+    "practical_note": "多数务工人员在劳动合同履行地工作，向履行地申请通常可减少往返成本，应作为默认推荐。",
+    "review_status": "待核对条文号"
+  },
+  "places": [
+    {
+      "id": "labour_inspection",
+      "category": "劳动保障监察",
+      "note": "投诉、举报用人单位的违法行为去这里。"
+    },
+    {
+      "id": "arbitration_commission",
+      "category": "劳动人事争议仲裁委员会",
+      "note": "申请劳动仲裁去这里。"
+    },
+    {
+      "id": "legal_aid_center",
+      "category": "法律援助中心",
+      "note": "免费请人当面看材料、代写申请书去这里。"
+    }
+  ],
+  "referral_channels": [
+    {
+      "code": "12333",
+      "name": "人力资源社会保障服务热线",
+      "use": "政策咨询、投诉、社保查询"
+    },
+    {
+      "code": "12351",
+      "name": "职工服务热线（工会）",
+      "use": "工会法律援助、困难帮扶"
+    },
+    {
+      "code": "12348",
+      "name": "公共法律服务热线",
+      "use": "免费法律咨询、法律援助申请指引"
+    },
+    {
+      "code": null,
+      "name": "法律援助机构",
+      "use": "追索劳动报酬属法律援助事项范围，需经济困难证明或依当地免审情形",
+      "review_status": "待核对广东免予经济状况审查的具体情形"
+    }
+  ],
+  "public_data_entries": [
+    {
+      "name": "国家法律法规数据库",
+      "url": "https://flk.npc.gov.cn",
+      "purpose": "法条原文，支撑『点开看原文』",
+      "confidence": "high"
+    },
+    {
+      "name": "中国执行信息公开网（失信被执行人名单）",
+      "url": "https://zxgk.court.gov.cn",
+      "purpose": "已生效裁判后仍不履行的单位，属官方公示",
+      "confidence": "high"
+    },
+    {
+      "name": "中国裁判文书网",
+      "url": "https://wenshu.court.gov.cn",
+      "purpose": "仅作人工摘录来源，不做自动化访问",
+      "confidence": "verified_this_session",
+      "access_warning": "访问门槛与政策方向持续变动，不得作为功能依赖"
+    },
+    {
+      "name": "人民法院案例库",
+      "url": null,
+      "purpose": "指导性案例与参考案例，精选后适合『同类案件』栏",
+      "confidence": "entry_url_pending_verification"
+    },
+    {
+      "name": "拖欠农民工工资失信联合惩戒对象名单",
+      "url": null,
+      "purpose": "核心威慑数据源，由人社部门主动向社会公布",
+      "confidence": "entry_url_pending_verification"
+    }
+  ]
+}

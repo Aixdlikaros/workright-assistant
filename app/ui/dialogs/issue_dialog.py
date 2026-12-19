@@ -1,0 +1,187 @@
+# -*- coding: utf-8 -*-
+"""新建 / 编辑劳动问题。"""
+
+from __future__ import annotations
+
+import datetime as dt
+
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLineEdit, QTextEdit, QVBoxLayout, QWidget
+
+from ...core import services
+from ...core.constants import (
+    DISPUTE_TYPES,
+    RELATION_LABELS,
+    STAGE_LABELS,
+    STAGE_ORDER,
+)
+from .. import theme
+from ..widgets import confirm
+from ..widgets import button, label
+from .base import BaseDialog, DateField, form_row
+
+
+class IssueDialog(BaseDialog):
+    def __init__(self, parent: QWidget, session, *, issue=None):
+        editing = issue is not None
+        super().__init__("编辑劳动问题" if editing else "新建劳动问题",
+                         "先把基本情况记下来，其他内容可以慢慢补", parent, width=620)
+        self.session = session
+        self.issue = issue
+        self.payload: dict | None = None
+
+        body = self.body_layout
+        self._title = QLineEdit(issue.title if editing else "")
+        self._title.setPlaceholderText("例如：某公司拖欠 2026 年 9-10 月工资")
+        self._title.setFixedHeight(32)
+        self._title.setObjectName("TitleEdit")
+        body.addWidget(form_row("问题名称", self._title, required=True))
+
+        self._employer = QLineEdit(issue.employer if editing else "")
+        self._employer.setPlaceholderText("以营业执照或工资条上的名称为准")
+        body.addWidget(form_row("用人单位", self._employer))
+
+        row = QWidget()
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        row_layout.setSpacing(8)
+        self._position = QLineEdit(issue.position if editing else "")
+        self._position.setPlaceholderText("岗位")
+        self._location = QLineEdit(issue.location if editing else "")
+        self._location.setPlaceholderText("工作地点")
+        row_layout.addWidget(self._position, 1)
+        row_layout.addWidget(self._location, 1)
+        body.addWidget(form_row("岗位 / 地点", row))
+
+        dates = QWidget()
+        dates_layout = QHBoxLayout(dates)
+        dates_layout.setContentsMargins(0, 0, 0, 0)
+        dates_layout.setSpacing(8)
+        self._start = DateField(optional=True, placeholder="入职日期")
+        self._end = DateField(optional=True, placeholder="离职日期")
+        if editing:
+            self._start.set_value(issue.start_date)
+            self._end.set_value(issue.end_date)
+        dates_layout.addWidget(self._start, 1)
+        dates_layout.addWidget(self._end, 1)
+        body.addWidget(form_row("入职 / 离职", dates, hint="所有期限都从这两个日期推算，尽量填准确"))
+
+        self._relation = QComboBox()
+        self._relation.setFixedHeight(30)
+        for key, text in RELATION_LABELS.items():
+            self._relation.addItem(text, key)
+        if editing:
+            index = self._relation.findData(issue.relation_status)
+            if index >= 0:
+                self._relation.setCurrentIndex(index)
+        body.addWidget(form_row("劳动关系", self._relation))
+
+        wages = QWidget()
+        wage_layout = QHBoxLayout(wages)
+        wage_layout.setContentsMargins(0, 0, 0, 0)
+        wage_layout.setSpacing(8)
+        self._wage_agreed = QLineEdit(issue.wage_agreed if editing else "")
+        self._wage_agreed.setPlaceholderText("约定工资，如 6000")
+        self._wage_actual = QLineEdit(issue.wage_actual if editing else "")
+        self._wage_actual.setPlaceholderText("实际发放，如 5200")
+        wage_layout.addWidget(self._wage_agreed, 1)
+        wage_layout.addWidget(self._wage_actual, 1)
+        body.addWidget(form_row("工资约定 / 实际", wages))
+
+        # 争议类型（多选按钮）
+        self._dispute_box = QWidget()
+        dispute_layout = QVBoxLayout(self._dispute_box)
+        dispute_layout.setContentsMargins(0, 0, 0, 0)
+        dispute_layout.setSpacing(4)
+        self._dispute_checks = {}
+        from PySide6.QtWidgets import QCheckBox
+        from ..widgets import FlowLayout
+
+        flow_host = QWidget()
+        flow = FlowLayout(flow_host, margin=0, spacing=4)
+        for code, text in DISPUTE_TYPES:
+            check = QCheckBox(text)
+            check.setStyleSheet(f"font-size: {theme.TYPE['small']}px; padding: 2px 0;")
+            if editing and code in issue.dispute_type_list:
+                check.setChecked(True)
+            self._dispute_checks[code] = check
+            flow.addWidget(check)
+        dispute_layout.addWidget(flow_host)
+        body.addWidget(form_row("争议类型", self._dispute_box, hint="可多选，不确定就留空，后面随时可以改"))
+
+        self._stage = QComboBox()
+        self._stage.setFixedHeight(30)
+        for key, text in STAGE_ORDER:
+            self._stage.addItem(text, key)
+        if editing:
+            index = self._stage.findData(issue.stage)
+            if index >= 0:
+                self._stage.setCurrentIndex(index)
+        body.addWidget(form_row("当前进展", self._stage))
+
+        self._summary = QTextEdit(issue.dispute_summary if editing else "")
+        self._summary.setFixedHeight(84)
+        self._summary.setPlaceholderText("按时间顺序写：什么时候、发生了什么、对方怎么说的。一句话一件事即可。")
+        body.addWidget(form_row("争议经过", self._summary))
+
+        self._notes = QTextEdit(issue.notes if editing else "")
+        self._notes.setFixedHeight(56)
+        self._notes.setPlaceholderText("其他需要记下的内容（选填）")
+        body.addWidget(form_row("备注", self._notes))
+
+        self._error = label("", "Danger")
+        body.addWidget(self._error)
+
+        if editing:
+            delete_btn = button("删除这个问题", "danger")
+            delete_btn.clicked.connect(self._delete)
+            self.add_footer_left(delete_btn)
+        cancel = button("取消")
+        cancel.clicked.connect(self.reject)
+        save = button("保存", "primary")
+        save.clicked.connect(self._save)
+        self.add_footer(cancel)
+        self.add_footer(save)
+        self.resize(620, 660)
+
+    def _save(self) -> None:
+        title = self._title.text().strip()
+        if not title:
+            self._error.setText("请填写问题名称。")
+            self._title.setFocus()
+            return
+        start = self._start.value()
+        end = self._end.value()
+        if start and end and end < start:
+            self._error.setText("离职日期早于入职日期，请检查。")
+            return
+        self.payload = {
+            "title": title,
+            "employer": self._employer.text().strip(),
+            "position": self._position.text().strip(),
+            "location": self._location.text().strip(),
+            "start_date": start,
+            "end_date": end,
+            "relation_status": self._relation.currentData(),
+            "wage_agreed": self._wage_agreed.text().strip(),
+            "wage_actual": self._wage_actual.text().strip(),
+            "dispute_types": [code for code, check in self._dispute_checks.items() if check.isChecked()],
+            "dispute_summary": self._summary.toPlainText().strip(),
+            "stage": self._stage.currentData(),
+            "notes": self._notes.toPlainText().strip(),
+        }
+        self.accept()
+
+    def _delete(self) -> None:
+        if self.issue is None:
+            return
+        count = len(self.issue.events)
+        if confirm(
+            self,
+            "删除这个劳动问题？",
+            f"「{self.issue.title}」下面还有 {count} 条事件记录。\n"
+            "删除后，这些事件会保留为独立事件（不再属于任何劳动问题），证据材料不会删除。",
+            ok_text="删除",
+            danger=True,
+        ):
+            self.payload = {"__delete__": True}
+            self.accept()

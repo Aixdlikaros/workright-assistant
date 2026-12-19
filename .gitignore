@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 测试与构建
+.pytest_cache/
+build/
+dist/
+*.spec
+shots/diag.json
+shots/_*.png
+
+# 运行时产物
+startup-diag.txt
+startup-error.log
+crash.log
+*.db
+*.db-shm
+*.db-wal
+
+# 打包分发
+交付包/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# 本地专用说明（含本机绝对路径，不入库）
+00-先看这里.md
+

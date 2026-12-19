@@ -1,0 +1,788 @@
+{
+  "id": "flow_gd_wage_arrears",
+  "region": "guangdong",
+  "claim": "wage_arrears",
+  "evidence_file": "gd_wage_arrears.evidence.json",
+  "version": "0.1.0",
+  "reviewed": false,
+  "review_note": "全部 refs 中的条号、金额上限与『共同被申请人』结论必须由法律专业志愿者逐条核对。reviewed 为 false 时 App 必须显示『未经专业核对』标记，不得静默上线。",
+  "engine_contract": {
+    "condition_syntax": "facts.<id> <op> <value>，op 支持 == != in <= >= < >；多个条件用 && 连接；数组成员判断用 in ['a','b']；< <= >= > 仅用于数值与金额字段，不得用于日期（日期比较一律交给 StatuteClock）",
+    "required_semantics": "required=true 且答案缺失时，流程不得进入结论阶段；下游计算不得用默认值填补",
+    "no_prediction_rule": "本文件不得产出胜诉概率、赔偿金额预估或『建议你起诉』这类判断性结论。超出范围的出口一律走 referral_channels。",
+    "global_facts": [
+      "work_province",
+      "work_city"
+    ],
+    "global_facts_note": "由 Step 0 的地区设置提供，不由本流程提问。任何结论若依赖它们，必须在此列出，否则内容检查器视为未定义事实。",
+    "template_variables": {
+      "region.minimum_wage.for_city": "按 facts.work_city 在 region.tiers[].monthly_full_time 中取值；广州与深圳数额不同，必须按城市取。取不到值时必须抛配置错误，禁止回落为 0，否则一裁终局阈值会算错。"
+    }
+  },
+  "questions": [
+    {
+      "id": "employment_status",
+      "prompt": "你目前是否仍在该单位工作？",
+      "help": "这一答案决定准备材料的剩余时间。在职期间追讨工资与离职后追讨工资，适用不同的时效规则。",
+      "type": "single",
+      "required": true,
+      "required_reason": "缺失将无法计算仲裁时效，可能误导用户放弃权利或错过期限",
+      "options": [
+        {
+          "value": "ongoing",
+          "label": "仍在职",
+          "sets": {
+            "employment_status": "ongoing"
+          }
+        },
+        {
+          "value": "ended",
+          "label": "已离职",
+          "sets": {
+            "employment_status": "ended"
+          }
+        },
+        {
+          "value": "unclear",
+          "label": "不清楚（单位停工或无法联系）",
+          "sets": {
+            "employment_status": "unclear"
+          }
+        }
+      ]
+    },
+    {
+      "id": "termination_date",
+      "prompt": "最后工作日是哪一天？办理离职或被解除是哪一天？",
+      "help": "离职后追讨工资的一年时效自离职之日起算，而非自欠薪发生之日起算。填写有误会使本机计算的期限提前。",
+      "type": "date",
+      "when": "facts.employment_status == 'ended'",
+      "required": true,
+      "required_reason": "已实测：缺此项时按拖欠发生日推算会把仍有十个月权利的用户判为『可能已过期』，属伤害性缺陷",
+      "sets": {
+        "termination_date": "$answer"
+      }
+    },
+    {
+      "id": "last_pay_month",
+      "prompt": "最后一次实际收到工资，对应的是哪个月份？",
+      "help": "以实际到账的月份为准，而非应发月份。两者在法律上的作用不同。",
+      "type": "month",
+      "required": true,
+      "required_reason": "既是一裁终局阈值之外欠薪期间的唯一来源，也是缺离职日期时唯一可用的保守起算点；缺失会导致文书里『欠薪起止』写不出来",
+      "sets": {
+        "last_paid_for_month": "$answer"
+      }
+    },
+    {
+      "id": "arrears_months",
+      "prompt": "共欠付几个月？金额大约多少？",
+      "help": "按记忆填写即可，无需精确到角。金额用于判断可选途径，不用于承诺结果——本应用不预测可获数额。",
+      "type": "composite",
+      "required": true,
+      "required_reason": "arrears_amount 是结论 claim_labor_remuneration 与 single_award_final 的判定输入；缺失会让流程在数值比较上直接失败，且无法判断能否走一裁终局的快速路径",
+      "fields": [
+        {
+          "id": "arrears_months",
+          "label": "欠薪月数",
+          "type": "number"
+        },
+        {
+          "id": "arrears_amount",
+          "label": "大致金额（元）",
+          "type": "money"
+        }
+      ],
+      "sets": {
+        "arrears_months": "$arrears_months",
+        "arrears_amount": "$arrears_amount"
+      }
+    },
+    {
+      "id": "pay_method",
+      "prompt": "工资通常以何种方式发放？",
+      "help": "发放方式决定证据的主要来源。银行转账可调取流水记录，微信或支付宝的转账记录亦可作为证据，现金发放最难证明，需要工资表、录音或同事证言补强。",
+      "type": "single",
+      "required": true,
+      "required_reason": "决定证据主路径。漏填会把人引向其无法取得的证据上（例如按银行流水查找，实际为现金发放），等于在第一步就认定自己没有证据",
+      "options": [
+        {
+          "value": "bank_transfer",
+          "label": "银行卡转账",
+          "sets": {
+            "pay_method": "bank_transfer",
+            "best_evidence": "bank_statement"
+          }
+        },
+        {
+          "value": "wechat_alipay",
+          "label": "微信 / 支付宝转账",
+          "sets": {
+            "pay_method": "wechat_alipay",
+            "best_evidence": "app_transfer_record"
+          }
+        },
+        {
+          "value": "cash",
+          "label": "现金（领取现金时签字）",
+          "sets": {
+            "pay_method": "cash",
+            "best_evidence": "payroll_sheet_or_witness"
+          }
+        },
+        {
+          "value": "foreman",
+          "label": "由包工头或带班人员转交",
+          "sets": {
+            "pay_method": "foreman",
+            "construction_related": true
+          }
+        },
+        {
+          "value": "never",
+          "label": "从未发放",
+          "sets": {
+            "pay_method": "never"
+          }
+        }
+      ]
+    },
+    {
+      "id": "contract",
+      "prompt": "是否签订过书面劳动合同？",
+      "help": "未签订合同属于单位违法，而非本人过错。法律另规定未订立书面合同期间应支付二倍工资，该项主张适用单独的时间规则，逾期即无法主张。",
+      "type": "single",
+      "required": true,
+      "required_reason": "同时决定两件事：是否产生二倍工资差额这一独立请求，以及在无合同文本时劳动关系靠什么证明。漏问等于放掉一项法定请求",
+      "options": [
+        {
+          "value": "signed_have_copy",
+          "label": "已签订，本人持有一份",
+          "sets": {
+            "contract": "signed_have_copy"
+          }
+        },
+        {
+          "value": "signed_no_copy",
+          "label": "已签订，但单位收回未交付本人",
+          "sets": {
+            "contract": "signed_no_copy"
+          }
+        },
+        {
+          "value": "none",
+          "label": "从未签订",
+          "sets": {
+            "contract": "none"
+          }
+        },
+        {
+          "value": "unknown",
+          "label": "无法确认",
+          "sets": {
+            "contract": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "id": "wage_basis",
+      "prompt": "工资如何计算？每月金额是多少？",
+      "help": "计件工资同样受最低工资标准约束。月薪数额还用于判断案件是否属于『一裁终局』，该项影响后续由谁可以起诉。",
+      "type": "composite",
+      "fields": [
+        {
+          "id": "wage_basis",
+          "label": "计薪方式",
+          "type": "single",
+          "options": [
+            {
+              "value": "fixed_monthly",
+              "label": "固定月薪"
+            },
+            {
+              "value": "hourly",
+              "label": "按小时计酬"
+            },
+            {
+              "value": "piece",
+              "label": "计件"
+            },
+            {
+              "value": "commission",
+              "label": "提成"
+            },
+            {
+              "value": "mixed",
+              "label": "多种方式混合"
+            }
+          ]
+        },
+        {
+          "id": "monthly_wage",
+          "label": "平均月收入（元）",
+          "type": "money"
+        }
+      ]
+    },
+    {
+      "id": "work_site_type",
+      "prompt": "你是否在建筑工地工作，或跟随包工头提供劳动？",
+      "help": "若是，则多一种途径。建筑业欠薪有专门制度：施工总承包单位须代发工资、开设专用账户、缴存工资保证金。因此总承包单位与建设单位也可能共同承担责任，而非只能向个人主张。",
+      "type": "single",
+      "required": true,
+      "required_reason": "决定能否启用建筑业总包代发、专用账户与工资保证金这条路径。对农民工欠薪这是最有效的杠杆，漏问等于放弃把有偿付能力的主体列为被申请人",
+      "options": [
+        {
+          "value": "yes",
+          "label": "是",
+          "sets": {
+            "construction_related": true
+          }
+        },
+        {
+          "value": "factory",
+          "label": "否，在工厂或车间",
+          "sets": {
+            "construction_related": false
+          }
+        },
+        {
+          "value": "service",
+          "label": "否，在服务行业（餐饮、快递、保洁、保安等）",
+          "sets": {
+            "construction_related": false
+          }
+        },
+        {
+          "value": "other",
+          "label": "其他",
+          "sets": {
+            "construction_related": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "evidence_held",
+      "prompt": "以下材料你现在持有哪几项？（能够拍照或保存的均计入）",
+      "help": "证据并非诉讼开始之后才需要，而是现在仍可取得。考勤与监控会被覆盖，账号可能被停用，同事可能离职——每推迟一个月，可取得的项就减少一项。",
+      "type": "multi",
+      "required": true,
+      "required_reason": "整个证据体检模块的唯一输入。缺失时系统无法区分『她缺证据』和『她有证据但不知道怎么提交』，这两种人要给完全不同的下一步",
+      "options": [
+        {
+          "value": "attendance_record",
+          "label": "考勤记录 / 打卡截图"
+        },
+        {
+          "value": "payroll_sheet",
+          "label": "工资表 / 工资条"
+        },
+        {
+          "value": "work_id_badge",
+          "label": "工作证 / 工牌"
+        },
+        {
+          "value": "uniform",
+          "label": "印有单位名称的工服"
+        },
+        {
+          "value": "entry_pass",
+          "label": "门禁卡 / 出入证"
+        },
+        {
+          "value": "wechat_chat_with_boss",
+          "label": "与单位负责人、主管或财务人员的聊天记录"
+        },
+        {
+          "value": "transfer_records",
+          "label": "银行、微信或支付宝的转账记录"
+        },
+        {
+          "value": "social_insurance_record",
+          "label": "社保参保缴费记录"
+        },
+        {
+          "value": "offer_or_hiring_notice",
+          "label": "录用通知 / 招聘页面"
+        },
+        {
+          "value": "coworker_witness",
+          "label": "有同事愿意出具证言"
+        },
+        {
+          "value": "audio_recording",
+          "label": "与单位沟通的录音"
+        },
+        {
+          "value": "video_surveillance",
+          "label": "工作场所的监控录像"
+        },
+        {
+          "value": "none_of_these",
+          "label": "以上均无"
+        }
+      ],
+      "sets": {
+        "evidence_held": "$answer"
+      }
+    },
+    {
+      "id": "boss_promise",
+      "prompt": "单位是否承诺过支付时间，或出具欠条、承诺书，或在微信中确认过欠薪？",
+      "help": "该项有两个作用：一是书面确认欠薪事实，属于证明力较强的证据；二是对方同意履行义务会使一年时效重新起算。请保留原始载体，不要只保留截图。",
+      "type": "single",
+      "required": true,
+      "required_reason": "书面认账同时影响两处判定：最强证据类型，以便对方同意履行义务为由的时效中断。漏问会把本可救回时效的案件算成已过",
+      "options": [
+        {
+          "value": "iou_written",
+          "label": "有欠条或书面承诺",
+          "sets": {
+            "has_iou": true,
+            "possible_interruption": "agreement_to_perform"
+          }
+        },
+        {
+          "value": "wechat_admitted",
+          "label": "在微信或短信中承认欠付工资",
+          "sets": {
+            "has_electronic_admission": true,
+            "possible_interruption": "claim_by_worker"
+          }
+        },
+        {
+          "value": "verbal_only",
+          "label": "仅口头承诺",
+          "sets": {
+            "verbal_promise_only": true
+          }
+        },
+        {
+          "value": "nothing",
+          "label": "未作任何表示",
+          "sets": {}
+        }
+      ]
+    },
+    {
+      "id": "interruption_date",
+      "prompt": "是否就此事向有关部门或单位提出过？（劳动监察、12333、信访、派出所、调解组织，或直接向单位追索），大致发生在何时？",
+      "help": "向有关部门请求救济、或向对方主张权利，均会使时效重新起算。投诉记录具有法律上的时间价值，因此每次投诉都应保留回执或记录。",
+      "type": "composite",
+      "fields": [
+        {
+          "id": "sought_channels",
+          "label": "曾联系过哪些",
+          "type": "multi",
+          "options": [
+            {
+              "value": "labor_inspection",
+              "label": "劳动监察（人社部门）"
+            },
+            {
+              "value": "hotline_12333",
+              "label": "拨打过 12333"
+            },
+            {
+              "value": "police",
+              "label": "曾报警"
+            },
+            {
+              "value": "petition",
+              "label": "信访"
+            },
+            {
+              "value": "mediation_org",
+              "label": "曾向调解组织申请"
+            },
+            {
+              "value": "direct_to_employer",
+              "label": "当面向单位负责人追索"
+            },
+            {
+              "value": "union",
+              "label": "曾向工会反映"
+            },
+            {
+              "value": "none",
+              "label": "均未联系"
+            }
+          ]
+        },
+        {
+          "id": "interruption_date",
+          "label": "最近一次主张的日期",
+          "type": "date"
+        },
+        {
+          "id": "interruption_receipt_held",
+          "label": "是否持有回执或受理记录",
+          "type": "single",
+          "options": [
+            {
+              "value": "yes",
+              "label": "有"
+            },
+            {
+              "value": "no",
+              "label": "没有"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "company_status",
+      "prompt": "该单位目前的经营状况如何？",
+      "help": "单位仍在正常经营，生效裁决才具备执行条件。若已停业或无法联系，处理路径需要调整：一方面可向人力资源社会保障部门反映涉嫌拒不支付劳动报酬的线索（须以责令支付后仍不支付为前提），另一方面可申请财产保全。本应用不判断是否构成犯罪，只说明受理机关。",
+      "type": "single",
+      "required": true,
+      "required_reason": "决定是否需要提示财产保全、是否需要转介人社部门责令支付与刑事线索。漏问的直接后果是本人取得生效裁决后仍无法执行到位",
+      "options": [
+        {
+          "value": "normal",
+          "label": "正常经营",
+          "sets": {
+            "company_status": "normal"
+          }
+        },
+        {
+          "value": "stopped",
+          "label": "停工、放假或部分开工",
+          "sets": {
+            "company_status": "stopped"
+          }
+        },
+        {
+          "value": "renamed",
+          "label": "变更名称或主体，仍在经营",
+          "sets": {
+            "company_status": "renamed"
+          }
+        },
+        {
+          "value": "fled",
+          "label": "无法联系",
+          "sets": {
+            "company_status": "fled"
+          }
+        },
+        {
+          "value": "unknown",
+          "label": "不清楚",
+          "sets": {
+            "company_status": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "id": "worker_goal",
+      "prompt": "你的主要诉求是什么？",
+      "help": "不同诉求适用不同程序，并非全部诉求可以在同一程序中一并提出。",
+      "type": "single",
+      "required": true,
+      "required_reason": "决定请求项与程序选择。漏问会把『想要回原来的工作』的人推进一个只追钱的程序里，裁完人也没了",
+      "options": [
+        {
+          "value": "money_only",
+          "label": "追回欠付的工资",
+          "sets": {
+            "goal": "money_only"
+          }
+        },
+        {
+          "value": "leave_and_get",
+          "label": "解除劳动关系，同时主张工资与经济补偿",
+          "sets": {
+            "goal": "leave_and_severance"
+          }
+        },
+        {
+          "value": "back_to_job",
+          "label": "恢复原工作岗位",
+          "sets": {
+            "goal": "reinstatement"
+          }
+        },
+        {
+          "value": "punish",
+          "label": "希望单位被查处",
+          "sets": {
+            "goal": "enforcement"
+          }
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    {
+      "id": "claim_labor_remuneration",
+      "when": "facts.arrears_amount > 0",
+      "emits": {
+        "claims": [
+          "wage_arrears"
+        ],
+        "primary_track": [
+          "negotiate",
+          "labor_inspection",
+          "mediation",
+          "arbitration"
+        ]
+      },
+      "refs": [
+        {
+          "law": "劳动法",
+          "article": "第五十条",
+          "point": "工资应当以货币形式按月支付，不得克扣或者无故拖欠",
+          "reviewed": false
+        },
+        {
+          "law": "劳动合同法",
+          "article": "第三十条",
+          "point": "用人单位应当按照约定和国家规定及时足额支付劳动报酬",
+          "reviewed": false,
+          "quote": "用人单位应当按照劳动合同约定和国家规定，向劳动者及时足额支付劳动报酬。\n用人单位拖欠或者未足额支付劳动报酬的，劳动者可以依法向当地人民法院申请支付令，人民法院应当依法发出支付令。",
+          "quote_source": "https://www.mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fl/202011/t20201102_394622.html"
+        }
+      ]
+    },
+    {
+      "id": "statute_input",
+      "when": "true",
+      "emits": {
+        "statute_clock_input": {
+          "kind": "LABOR_REMUNERATION",
+          "employmentOngoing": "facts.employment_status == 'ongoing'",
+          "employmentEndDate": "facts.termination_date",
+          "interruptionDate": "facts.interruption_date",
+          "infringementDate": "facts.last_paid_for_month"
+        }
+      },
+      "refs": [
+        {
+          "law": "劳动争议调解仲裁法",
+          "article": "第二十七条",
+          "point": "一年仲裁时效；劳动关系存续期间因拖欠劳动报酬发生争议不受一年限制，劳动关系终止的自终止之日起一年内提出",
+          "reviewed": false,
+          "quote": "劳动争议申请仲裁的时效期间为一年。仲裁时效期间从当事人知道或者应当知道其权利被侵害之日起计算。\n前款规定的仲裁时效，因当事人一方向对方当事人主张权利，或者向有关部门请求权利救济，或者对方当事人同意履行义务而中断。从中断时起，仲裁时效期间重新计算。\n因不可抗力或者有其他正当理由，当事人不能在本条第一款规定的仲裁时效期间申请仲裁的，仲裁时效中止。从中止时效的原因消除之日起，仲裁时效期间继续计算。\n劳动关系存续期间因拖欠劳动报酬发生争议的，劳动者申请仲裁不受本条第一款规定的仲裁时效期间的限制；但是，劳动关系终止的，应当自劳动关系终止之日起一年内提出。",
+          "quote_source": "https://www.mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fl/202011/t20201102_394628.html"
+        }
+      ],
+      "ui_must_show": "本结果为期限提示，法定判断由劳动争议仲裁委员会作出"
+    },
+    {
+      "id": "double_wage_no_contract",
+      "when": "facts.contract == 'none' && facts.employment_status != 'ongoing'",
+      "emits": {
+        "claims_extra": [
+          "double_wage_difference"
+        ],
+        "caution": "未订立书面合同的二倍工资差额与欠薪属两项独立请求，各自适用不同的时间规则，其中一部分可能已过时效，但不影响欠薪部分的主张。",
+        "requires_lawyer": true
+      },
+      "refs": [
+        {
+          "law": "劳动合同法",
+          "article": "第八十二条",
+          "point": "自用工之日起超过一个月不满一年未订立书面劳动合同的，应当向劳动者每月支付二倍工资",
+          "reviewed": false,
+          "quote": "用人单位自用工之日起超过一个月不满一年未与劳动者订立书面劳动合同的，应当向劳动者每月支付二倍的工资。\n用人单位违反本法规定不与劳动者订立无固定期限劳动合同的，自应当订立无固定期限劳动合同之日起向劳动者每月支付二倍的工资。",
+          "quote_source": "https://www.mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fl/202011/t20201102_394622.html"
+        },
+        {
+          "law": "劳动合同法实施条例",
+          "article": "第六、七条",
+          "point": "二倍工资的起止期间计算",
+          "reviewed": false
+        }
+      ],
+      "design_note": "二倍工资差额的时效起算在广东实践中的口径存在地区差异，必须核对后才可以对用户展示具体期限，不得由算法估算。"
+    },
+    {
+      "id": "no_copy_of_contract",
+      "when": "facts.contract == 'signed_no_copy'",
+      "emits": {
+        "action": "要求用人单位提供劳动合同文本；被拒时改用工资流水、社保缴费记录、考勤记录证明劳动关系",
+        "caution": "劳动者有权持有一份劳动合同文本，单位收回不交付属于违法。"
+      },
+      "refs": [
+        {
+          "law": "劳动合同法",
+          "article": "第十六条",
+          "point": "劳动合同文本由用人单位和劳动者各执一份",
+          "reviewed": false
+        },
+        {
+          "law": "关于确立劳动关系有关事项的通知",
+          "article": "劳社部发〔2005〕12号 第二条",
+          "point": "工资支付凭证、工作证、招聘登记表、考勤记录等可作为认定劳动关系的凭证",
+          "reviewed": false
+        }
+      ]
+    },
+    {
+      "id": "construction_joint_liability",
+      "when": "facts.construction_related == true",
+      "emits": {
+        "response_options": [
+          "分包单位",
+          "施工总承包单位",
+          "建设单位（在未结清工程款范围内，视情形）"
+        ],
+        "parallel_action": "向项目所在地人社部门举报，触发总包代发与工资保证金动用程序",
+        "caution": "个人承包者通常不具备偿付能力，而制度上施工总承包单位负有代发义务，因此不宜仅向个人主张。"
+      },
+      "refs": [
+        {
+          "law": "保障农民工工资支付条例",
+          "article": "待核对具体条文号",
+          "point": "分包委托代付、施工总承包单位通过专用账户代发农民工工资、工资保证金制度、失信联合惩戒",
+          "reviewed": false
+        },
+        {
+          "law": "保障农民工工资支付条例",
+          "article": "待核对",
+          "point": "以工程款未到位等为由拖欠农民工工资的禁止",
+          "reviewed": false
+        }
+      ],
+      "blocking_review": true,
+      "blocked_notice": "工地上的欠薪常常不止能向包工头追索：法律上有可能由把工程分包给他的公司共同承担。具体哪些情形适用、需要携带什么材料，本应用尚未核对完成，因此这里只提示一点——不要因为包工头暂无付款能力就放弃这一项，可携带现有材料到法律援助中心或工会咨询这一条。"
+    },
+    {
+      "id": "single_award_final",
+      "when": "facts.arrears_amount <= ${region.minimum_wage.for_city} * 12",
+      "emits": {
+        "procedure": "一裁终局"
+      },
+      "refs": [
+        {
+          "law": "劳动争议调解仲裁法",
+          "article": "第四十七条",
+          "point": "追索劳动报酬等不超过当地月最低工资标准十二个月金额的争议，实行一裁终局，裁决书自作出之日起发生法律效力",
+          "reviewed": false,
+          "quote": "下列劳动争议，除本法另有规定的外，仲裁裁决为终局裁决，裁决书自作出之日起发生法律效力：\n（一）追索劳动报酬、工伤医疗费、经济补偿或者赔偿金，不超过当地月最低工资标准十二个月金额的争议；\n（二）因执行国家的劳动标准在工作时间、休息休假、社会保险等方面发生的争议。",
+          "quote_source": "https://www.mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fl/202011/t20201102_394628.html"
+        },
+        {
+          "law": "劳动争议调解仲裁法",
+          "article": "第四十八条",
+          "point": "劳动者对第四十七条裁决不服的，仍可自收到裁决书之日起十五日内向人民法院起诉",
+          "reviewed": false,
+          "quote": "劳动者对本法第四十七条规定的仲裁裁决不服的，可以自收到仲裁裁决书之日起十五日内向人民法院提起诉讼。",
+          "quote_source": "https://www.mohrss.gov.cn/xxgk2020/fdzdgknr/zcfg/fl/202011/t20201102_394628.html"
+        }
+      ],
+      "ui_constraint": {
+        "forbidden_wording": [
+          "一裁终局，你不能起诉",
+          "终局即不得再告"
+        ],
+        "required_wording": "一裁终局限制的是用人单位的起诉权（其只能申请撤销）；你作为劳动者如不服，仍可在收到裁决书之日起十五日内向法院起诉。",
+        "reason": "此处显示错误会直接导致用户放弃法定诉权，属最高优先级不可回归缺陷"
+      }
+    },
+    {
+      "id": "employer_escaped",
+      "when": "facts.company_status in ['stopped','renamed','fled','unknown']",
+      "emits": {
+        "referral": [
+          "labor_inspection",
+          "police",
+          "legal_aid"
+        ],
+        "action": "确认用人单位工商登记主体与状态；申请财产保全需通过法院并可能需要担保；涉嫌拒不支付劳动报酬的线索应向人社部门反映，由其责令支付后移送",
+        "caution": "换名字继续经营的情形，被申请人仍应列原登记主体并同时主张实际用工主体，此项需专业判断，必须转介律师。"
+      },
+      "refs": [
+        {
+          "law": "刑法",
+          "article": "第二百七十六条之一",
+          "point": "拒不支付劳动报酬罪（需经政府有关部门责令支付仍不支付）",
+          "reviewed": false
+        },
+        {
+          "law": "保障农民工工资支付条例",
+          "article": "待核对",
+          "point": "欠薪应急周转金与先行垫付",
+          "reviewed": false
+        }
+      ],
+      "blocking_review": true,
+      "blocked_notice": "单位注销、变更名称或无法联系时，另有几条专门的处理办法（如何确认真正的被申请人、如何申请先行清偿）。这些办法本应用尚未核对完成，请先不要按自己的推测处理，应到法律援助中心当面咨询。"
+    },
+    {
+      "id": "cash_payment_hard_case",
+      "when": "facts.pay_method == 'cash' && !('payroll_sheet' in facts.evidence_held)",
+      "emits": {
+        "urgent_evidence": [
+          "立即获取并保存考勤记录（很多系统只保留 90 天）",
+          "向同事获取书面证言并保留其联系方式",
+          "与单位负责人或财务人员的当面沟通可合法录音，明确提及金额与期间",
+          "查询并向银行或社保经办机构调取历史缴费与代发记录"
+        ],
+        "caution": "现金支付且无工资表是证明难度最高的一类。录音取证方式各地认定标准不同，涉及是否需对方知情等专业问题，须转介确认。"
+      },
+      "refs": [
+        {
+          "law": "关于确立劳动关系有关事项的通知",
+          "article": "劳社部发〔2005〕12号",
+          "point": "认定劳动关系所需凭证范围",
+          "reviewed": false
+        },
+        {
+          "law": "民事诉讼法证据规则",
+          "article": "待核对",
+          "point": "私自录音证据的可采性条件",
+          "reviewed": false
+        }
+      ],
+      "blocking_review": true,
+      "blocked_notice": "发放现金工资的，证明欠薪的规则与转账不同：其中几条对劳动者有利的举证规则本应用尚未核对完成，因此此处不予列出。可向劳动仲裁窗口或法律援助中心咨询『工资表由单位保管、单位不提供怎么办』。"
+    },
+    {
+      "id": "jurisdiction_pick",
+      "when": "true",
+      "emits": {
+        "recommended": "labor_contract_performance_place",
+        "options": [
+          "employer_location",
+          "contract_performance_location"
+        ],
+        "note": "两地仲裁委员会均有管辖权；分别申请时由履行地管辖。履行地通常距离更近，建议优先考虑。"
+      },
+      "refs": [
+        {
+          "law": "劳动争议调解仲裁法",
+          "article": "第二十一条",
+          "point": "劳动合同履行地或者用人单位所在地的仲裁委员会管辖；双方分别申请的由履行地管辖",
+          "reviewed": false
+        }
+      ]
+    }
+  ],
+  "vocabulary": {
+    "_note": "emits 里的代码到界面用语的映射。放在内容文件而不是代码里，是因为这些说法本身要被核对；藏在 Kotlin 里就绕过了内容检查器。界面不得显示未在此登记的代码。",
+    "wage_arrears": "被拖欠的工资",
+    "double_wage_difference": "未订立书面劳动合同期间的二倍工资差额",
+    "negotiate": "与单位协商（协商过程保留书面或录音记录）",
+    "labor_inspection": "向劳动监察机构投诉（人力资源和社会保障局）",
+    "mediation": "申请调解（企业调解委员会、乡镇或街道调解组织）",
+    "arbitration": "申请劳动仲裁（劳动争议仲裁委员会）",
+    "police": "向公安机关反映",
+    "legal_aid": "申请法律援助（免费）",
+    "labor_contract_performance_place": "实际工作所在地的仲裁委员会",
+    "employer_location": "用人单位注册地或主要经营地的仲裁委员会",
+    "contract_performance_location": "劳动合同履行地（实际工作所在地）的仲裁委员会"
+  },
+  "prohibited_outputs": [
+    "胜诉概率",
+    "预计赔偿或补偿金额",
+    "对特定用人单位是否违法的定性",
+    "对用户证据是否足以定案的结论",
+    "对是否构成刑事犯罪的判断（只引导至人社部门与公安）"
+  ]
+}

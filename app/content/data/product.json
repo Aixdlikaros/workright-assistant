@@ -1,0 +1,848 @@
+{
+ "version": "0.1.0",
+ "storage_key": "wrpc.case.v1",
+ "nav": [
+  {
+   "group": "我要处理的事项",
+   "items": [
+    {
+     "id": "onboarding",
+     "label": "入职前事项核对",
+     "title": "入职前事项核对",
+     "kind": "checklist"
+    },
+    {
+     "id": "wage",
+     "label": "工资未足额支付",
+     "title": "工资未足额支付",
+     "kind": "flow",
+     "claimCodes": [
+      "wage_arrears",
+      "overtime_pay"
+     ]
+    },
+    {
+     "id": "change",
+     "label": "岗位与报酬变更",
+     "title": "调整岗位或者降低劳动报酬",
+     "kind": "core",
+     "claimCodes": [
+      "wage_arrears"
+     ]
+    },
+    {
+     "id": "dismissal",
+     "label": "解除或终止",
+     "title": "解除或者终止劳动关系",
+     "kind": "core",
+     "claimCodes": [
+      "illegal_dismissal_compensation",
+      "severance"
+     ]
+    },
+    {
+     "id": "nocontract",
+     "label": "未订立书面合同",
+     "title": "未订立书面劳动合同",
+     "kind": "core",
+     "claimCodes": [
+      "double_wage_difference"
+     ]
+    }
+   ]
+  },
+  {
+   "group": "我要办的程序",
+   "items": [
+    {
+     "id": "arbitration",
+     "label": "申请劳动仲裁",
+     "title": "申请劳动仲裁",
+     "kind": "procedure",
+     "procedure": "arbitration"
+    },
+    {
+     "id": "inspection",
+     "label": "监察投诉",
+     "title": "向劳动保障监察机构投诉",
+     "kind": "procedure",
+     "procedure": "inspection"
+    },
+    {
+     "id": "lawsearch",
+     "label": "查询法律规定",
+     "title": "法律规定查询",
+     "kind": "lawsearch"
+    }
+   ]
+  },
+  {
+   "group": "本案",
+   "items": [
+    {
+     "id": "pending",
+     "label": "待核实事项",
+     "title": "待核实事项",
+     "kind": "pending"
+    },
+    {
+     "id": "evidence",
+     "label": "证据材料",
+     "title": "证据材料",
+     "kind": "evidence"
+    },
+    {
+     "id": "document",
+     "label": "仲裁文书",
+     "title": "劳动人事争议仲裁申请书",
+     "kind": "document"
+    },
+    {
+     "id": "timeline",
+     "label": "时间节点",
+     "title": "维权时间节点",
+     "kind": "timeline"
+    },
+    {
+     "id": "stage",
+     "label": "阶段与进度",
+     "title": "程序阶段与进度",
+     "kind": "stage"
+    }
+   ]
+  }
+ ],
+ "landing": "describe",
+ "concepts": [
+  {
+   "code": "wage_arrears",
+   "nav": "wage",
+   "scope": "claim",
+   "terms": [
+    "拖欠工资",
+    "欠薪",
+    "没发工资",
+    "工资没发",
+    "工资不给",
+    "扣工资",
+    "少发工资",
+    "压工资",
+    "工资未发放",
+    "不发底薪",
+    "加班费",
+    "提成",
+    "年终奖",
+    "绩效",
+    "工资条"
+   ]
+  },
+  {
+   "code": "change",
+   "nav": "change",
+   "scope": "claim",
+   "terms": [
+    "调岗",
+    "换岗",
+    "调整岗位",
+    "换部门",
+    "降薪",
+    "降低工资",
+    "减少工资",
+    "降职",
+    "待岗",
+    "不安排工作",
+    "罚款",
+    "扣款",
+    "单方面变更"
+   ]
+  },
+  {
+   "code": "dismissal",
+   "nav": "dismissal",
+   "scope": "claim",
+   "terms": [
+    "辞退",
+    "开除",
+    "让我走",
+    "劝退",
+    "解除劳动关系",
+    "解除劳动合同",
+    "被离职",
+    "算自动离职",
+    "不让上班",
+    "裁员",
+    "N+1",
+    "赔偿金",
+    "经济补偿"
+   ]
+  },
+  {
+   "code": "double_wage_difference",
+   "nav": "nocontract",
+   "scope": "claim",
+   "terms": [
+    "没签合同",
+    "未签合同",
+    "不签合同",
+    "没签劳动合同",
+    "合同没给我",
+    "签了没给",
+    "双倍工资",
+    "二倍工资",
+    "无固定期限"
+   ]
+  },
+  {
+   "code": "social_insurance_backpay",
+   "nav": "inspection",
+   "scope": "claim",
+   "terms": [
+    "社保",
+    "五险",
+    "不缴社保",
+    "断缴",
+    "补缴",
+    "社会保险"
+   ]
+  },
+  {
+   "code": "onboarding",
+   "nav": "onboarding",
+   "scope": "procedure",
+   "terms": [
+    "入职",
+    "新员工",
+    "找工作",
+    "面试",
+    "试用期",
+    "第一次上班",
+    "打工前要",
+    "招工",
+    "offer"
+   ]
+  },
+  {
+   "code": "arbitration",
+   "nav": "arbitration",
+   "scope": "procedure",
+   "terms": [
+    "仲裁",
+    "劳动仲裁",
+    "仲裁委",
+    "申请书",
+    "立案",
+    "受理",
+    "开庭",
+    "裁决"
+   ]
+  },
+  {
+   "code": "inspection",
+   "nav": "inspection",
+   "scope": "procedure",
+   "terms": [
+    "监察",
+    "劳动监察",
+    "投诉",
+    "举报",
+    "劳动局",
+    "人社局",
+    "12333"
+   ]
+  },
+  {
+   "code": "law_search",
+   "nav": "lawsearch",
+   "scope": "procedure",
+   "terms": [
+    "法条",
+    "法律规定",
+    "第几条",
+    "依据哪条",
+    "条文",
+    "法律怎么规定"
+   ]
+  },
+  {
+   "code": "work_injury",
+   "nav": "pending",
+   "scope": "out_of_scope",
+   "terms": [
+    "工伤",
+    "职业病",
+    "伤残",
+    "事故受伤",
+    "出了事"
+   ]
+  },
+  {
+   "code": "housing_fund",
+   "nav": "pending",
+   "scope": "out_of_scope",
+   "terms": [
+    "公积金",
+    "住房公积金"
+   ]
+  },
+  {
+   "code": "annual_leave_pay",
+   "nav": "pending",
+   "scope": "out_of_scope",
+   "terms": [
+    "年休假",
+    "年假",
+    "产假",
+    "生育假",
+    "陪产假",
+    "婚假",
+    "丧假"
+   ]
+  },
+  {
+   "code": "dispatch",
+   "nav": "pending",
+   "scope": "out_of_scope",
+   "terms": [
+    "劳务派遣",
+    "外包",
+    "临时工合同",
+    "小时工"
+   ]
+  },
+  {
+   "code": "other",
+   "nav": "pending",
+   "scope": "out_of_scope",
+   "terms": [
+    "竞业限制",
+    "保密协议",
+    "培训费",
+    "户口",
+    "档案",
+    "名誉",
+    "侮辱",
+    "骚扰"
+   ]
+  }
+ ],
+ "conceptLabels": {
+  "wage_arrears": "工资未足额支付",
+  "change": "岗位与报酬变更",
+  "dismissal": "解除或者终止劳动关系",
+  "double_wage_difference": "未订立书面劳动合同",
+  "social_insurance_backpay": "社会保险费缴纳",
+  "onboarding": "入职前事项",
+  "arbitration": "申请劳动仲裁",
+  "inspection": "劳动保障监察投诉",
+  "law_search": "法律规定查询",
+  "work_injury": "工伤待遇",
+  "housing_fund": "住房公积金",
+  "annual_leave_pay": "假期与假期工资",
+  "dispatch": "劳务派遣与外包用工",
+  "other": "其他事项",
+  "payment_order": "申请支付令",
+  "police": "报警处理",
+  "legal_aid": "法律援助申请"
+ },
+ "dateKeys": [
+  {
+   "id": "start_date",
+   "labelKey": "time.date.start",
+   "basisRule": "contract_deadline"
+  },
+  {
+   "id": "target_date",
+   "labelKey": "time.date.target",
+   "noteKey": "time.target.note",
+   "recordOnly": true
+  },
+  {
+   "id": "termination_date",
+   "labelKey": "time.date.termination",
+   "basisRule": "arbitration_limitation"
+  },
+  {
+   "id": "filed_date",
+   "labelKey": "time.date.filed",
+   "basisRule": "filing_acceptance"
+  },
+  {
+   "id": "accepted_date",
+   "labelKey": "time.date.accepted",
+   "basisRule": "award_deadline"
+  },
+  {
+   "id": "award_date",
+   "labelKey": "time.date.award",
+   "basisRule": "award_final"
+  }
+ ],
+ "paths": [
+  {
+   "code": "negotiate",
+   "basisRule": null,
+   "timeKey": "result.path_time_none",
+   "costKey": "result.path_cost_none",
+   "gapKey": "path.gap.none"
+  },
+  {
+   "code": "mediation",
+   "basisRule": null,
+   "timeKey": "result.path_time_none",
+   "costKey": "result.path_cost_none",
+   "gapKey": "path.gap.none"
+  },
+  {
+   "code": "labor_inspection",
+   "basisRule": "inspection_window",
+   "timeKey": "result.path_time_inspection",
+   "costKey": "result.path_cost_none"
+  },
+  {
+   "code": "arbitration",
+   "basisRule": "award_deadline",
+   "timeKey": "result.path_time_arbitration",
+   "costKey": "result.path_cost_none"
+  },
+  {
+   "code": "payment_order",
+   "basisRule": "payment_order",
+   "timeKey": "result.path_time_none",
+   "costKey": "result.path_cost_none"
+  }
+ ],
+ "nodeRules": [
+  {
+   "id": "acceptance",
+   "from": "filed_date",
+   "kind": "filingAcceptance",
+   "titleKey": "node.acceptance",
+   "actionKey": "node.acceptance.action",
+   "basisRule": "filing_acceptance",
+   "owedBy": "commission"
+  },
+  {
+   "id": "trial",
+   "from": "accepted_date",
+   "kind": "trialDeadline",
+   "titleKey": "node.trial",
+   "actionKey": "node.trial.action",
+   "basisRule": "award_deadline",
+   "owedBy": "commission"
+  },
+  {
+   "id": "court",
+   "from": "award_date",
+   "kind": "courtFilingDeadline",
+   "titleKey": "node.court",
+   "actionKey": "node.court.action",
+   "basisRule": "award_final",
+   "owedBy": "worker"
+  },
+  {
+   "id": "double_wage",
+   "from": "start_date",
+   "kind": "doubleWageWindow",
+   "titleKey": "node.double_wage",
+   "actionKey": "node.double_wage.action",
+   "basisRule": "no_contract_double",
+   "owedBy": "worker"
+  }
+ ],
+ "facts": [
+  {
+   "id": "relation_status",
+   "labelKey": "fact.relation_status",
+   "type": "single",
+   "basisRule": "arbitration_limitation",
+   "options": [
+    {
+     "value": "ongoing",
+     "labelKey": "fact.relation_status.ongoing"
+    },
+    {
+     "value": "ended",
+     "labelKey": "fact.relation_status.ended"
+    },
+    {
+     "value": "unknown",
+     "labelKey": "fact.relation_status.unknown",
+     "unconfirmed": true
+    }
+   ]
+  },
+  {
+   "id": "start_date",
+   "labelKey": "fact.start_date",
+   "type": "date",
+   "basisRule": "contract_deadline"
+  },
+  {
+   "id": "termination_date",
+   "labelKey": "fact.termination_date",
+   "type": "date",
+   "basisRule": "arbitration_limitation",
+   "showIf": "relation_status=ended"
+  },
+  {
+   "id": "infringement_date",
+   "labelKey": "fact.infringement_date",
+   "type": "date",
+   "basisRule": "arbitration_limitation"
+  },
+  {
+   "id": "contract_status",
+   "labelKey": "fact.contract_status",
+   "type": "single",
+   "basisRule": "contract_deadline",
+   "options": [
+    {
+     "value": "signed_have_copy",
+     "labelKey": "fact.contract_status.signed_have_copy"
+    },
+    {
+     "value": "signed_no_copy",
+     "labelKey": "fact.contract_status.signed_no_copy"
+    },
+    {
+     "value": "none",
+     "labelKey": "fact.contract_status.none"
+    },
+    {
+     "value": "unknown",
+     "labelKey": "fact.contract_status.unknown",
+     "unconfirmed": true
+    }
+   ]
+  },
+  {
+   "id": "filed_date",
+   "labelKey": "fact.filed_date",
+   "type": "date",
+   "basisRule": "filing_acceptance",
+   "timeline": true
+  },
+  {
+   "id": "accepted_date",
+   "labelKey": "fact.accepted_date",
+   "type": "date",
+   "basisRule": "filing_acceptance",
+   "timeline": true
+  },
+  {
+   "id": "award_date",
+   "labelKey": "fact.award_date",
+   "type": "date",
+   "basisRule": "award_final",
+   "timeline": true
+  }
+ ],
+ "documentFields": [
+  {
+   "id": "applicant_name",
+   "labelKey": "doc.applicant_name",
+   "from": "user"
+  },
+  {
+   "id": "applicant_id_card",
+   "labelKey": "doc.applicant_id_card",
+   "from": "user",
+   "noteKey": "doc.id_card.note"
+  },
+  {
+   "id": "applicant_address",
+   "labelKey": "doc.applicant_address",
+   "from": "user"
+  },
+  {
+   "id": "applicant_phone",
+   "labelKey": "doc.applicant_phone",
+   "from": "user"
+  },
+  {
+   "id": "respondent_name",
+   "labelKey": "doc.respondent_name",
+   "from": "user",
+   "basisRule": "required_terms"
+  },
+  {
+   "id": "respondent_address",
+   "labelKey": "doc.respondent_address",
+   "from": "user"
+  },
+  {
+   "id": "respondent_legal_rep",
+   "labelKey": "doc.respondent_legal_rep",
+   "from": "user",
+   "optional": true
+  },
+  {
+   "id": "claims_text",
+   "labelKey": "doc.claims_text",
+   "from": "claims"
+  },
+  {
+   "id": "facts_text",
+   "labelKey": "doc.facts_text",
+   "from": "facts"
+  },
+  {
+   "id": "evidence_text",
+   "labelKey": "doc.evidence_text",
+   "from": "evidence"
+  }
+ ],
+ "copy": {
+  "app.name": "劳动争议处理",
+  "app.free": "本应用为公益性质，不收费，不联网，不上传任何内容。",
+  "deadline.none": "无期限项",
+  "deadline.today": "今日届满",
+  "deadline.remaining": "剩余 {n} 日",
+  "deadline.overdue": "已逾 {n} 日",
+  "deadline.expiry": "届满日 {date}",
+  "deadline.unlimited": "在职期间不受一年时效限制",
+  "deadline.basis": "依据",
+  "deadline.self": "本人记录",
+  "clock.missing_rule": "本应用未收录该期限的条文原文。",
+  "deadline.more": "其余 {n} 项",
+  "deadline.open": "查看期限",
+  "stage.open": "阶段与进度",
+  "pending.open": "待核实事项",
+  "action.next": "下一步",
+  "action.prev": "上一步",
+  "action.save": "保存",
+  "action.print": "打印或存为 PDF",
+  "action.back": "返回",
+  "action.add": "添加",
+  "action.remove": "删除",
+  "action.confirm": "确认无误",
+  "action.edit": "修改",
+  "action.unsure": "无法确认",
+  "action.skip": "暂不填写",
+  "action.done": "已完成",
+  "action.not_this": "不是以上事项",
+  "action.open_source": "查看条文原文",
+  "status.none": "未开始",
+  "status.progress": "进行至第 {n} 步",
+  "status.done": "已完成",
+  "status.blocked": "缺 {n} 项",
+  "describe.title": "情况描述与事项识别",
+  "describe.prompt": "请描述与用人单位之间发生的事实，包括时间、地点与涉及的款项。",
+  "describe.placeholder": "例如：进厂三个月未签订劳动合同，本月工资未发放，包工头称下月一并支付。",
+  "describe.submit": "识别事项",
+  "describe.hits": "识别结果",
+  "describe.hit.line": "{label}（命中「{term}」）",
+  "describe.hit.none": "未识别出可处理的事项。请补充以下三项后再次识别。",
+  "describe.ask.1": "发生的环节：入职、在职期间、离职过程中，还是离职之后。",
+  "describe.ask.2": "发生的时间：具体日期或月份。",
+  "describe.ask.3": "希望获得的结果：支付欠款、恢复岗位、解除合同并获得补偿，或者其他。",
+  "describe.scope.none": "本应用不处理该事项，已记入待核实事项，请向法律援助机构或者律师咨询。",
+  "describe.entry.note": "识别结果仅用于确定进入哪一类事项，不构成法律判断。可直接在下方选择对应事项。",
+  "describe.choose": "按事项选择",
+  "facts.title": "本案事实",
+  "facts.basis": "依据",
+  "facts.self_date": "本人确认的起算日期",
+  "fact.relation_status": "劳动关系状态",
+  "fact.relation_status.ongoing": "仍在职",
+  "fact.relation_status.ended": "已离职或者劳动关系已终止",
+  "fact.relation_status.unknown": "无法确认",
+  "fact.start_date": "用工开始之日",
+  "fact.termination_date": "劳动关系终止之日",
+  "fact.infringement_date": "知道权利被侵害之日",
+  "fact.contract_status": "书面劳动合同",
+  "fact.contract_status.signed_have_copy": "已订立且本人持有合同文本",
+  "fact.contract_status.signed_no_copy": "已订立但本人未持有文本",
+  "fact.contract_status.none": "未订立书面劳动合同",
+  "fact.contract_status.unknown": "无法确认",
+  "fact.filed_date": "递交仲裁申请书之日",
+  "fact.accepted_date": "仲裁委受理之日",
+  "fact.award_date": "收到裁决书之日",
+  "facts.why": "该日期用于推算申请仲裁的时效期限。",
+  "facts.unconfirmed.note": "选择该项后，期限按最早可能的日期计算，同时该事项记入待核实事项。",
+  "facts.over": "以上事实已确认，进入结论。",
+  "result.title": "可主张的请求与处理途径",
+  "result.claims": "可主张的请求",
+  "result.claim.none_date": "缺起算日期，暂不给出期限",
+  "result.claim.line": "{title}｜{clock_line}",
+  "result.paths": "处理途径对比",
+  "result.path.time": "期限",
+  "result.path.cost": "费用",
+  "result.path.basis": "依据",
+  "result.path_time_none": "本应用未收录该期限的条文原文，请在受理窗口确认",
+  "result.path_cost_none": "收费规定的条文原文未收录，请在受理窗口确认",
+  "result.path_time_inspection": "违反劳动保障法律的行为在二年内未被发现也未被举报投诉的不再查处（《劳动保障监察条例》第二十条）",
+  "result.path_time_arbitration": "自受理之日起四十五日内结束；案情复杂经批准可延长十五日（《劳动争议调解仲裁法》第四十三条）",
+  "result.note": "本页面不判断请求能否成立、不预测处理结果、不计算可得金额。",
+  "result.exit": "以下部分本应用不作判断：",
+  "procedure.arbitration.title": "申请劳动仲裁",
+  "procedure.inspection.title": "向劳动保障监察机构投诉",
+  "procedure.jurisdiction": "管辖机构",
+  "procedure.materials": "需递交的材料",
+  "procedure.nodes": "递交之后要盯的日子",
+  "procedure.gap": "本应用未收录该环节期限的条文原文。",
+  "procedure.places": "办事地点查询",
+  "procedure.hotline": "联系电话",
+  "pending.title": "待核实事项",
+  "pending.source.unconfirmed": "事实无法确认",
+  "pending.source.out_of_scope": "本应用不处理",
+  "pending.source.flow_blocked": "该步骤答不下去",
+  "pending.line": "{topic}｜{detail}",
+  "pending.ask_where": "可咨询的渠道",
+  "pending.empty": "暂无记录。",
+  "pending.print": "打印待核实事项清单",
+  "evidence.title": "证据材料",
+  "evidence.held.local": "本机已存有文件",
+  "evidence.held.hand": "本人持有，未存入本机",
+  "evidence.held.none": "尚未取得",
+  "evidence.column.name": "材料名称",
+  "evidence.column.held": "持有状态",
+  "evidence.column.source": "取得途径",
+  "evidence.column.proves": "证明内容",
+  "evidence.suggested": "本类争议通常需要材料",
+  "evidence.urgent": "易灭失材料",
+  "evidence.urgent.decay": "灭失周期：{decay}",
+  "evidence.employer_duty": "由用人单位提供",
+  "evidence.list.print": "打印材料清单",
+  "evidence.note": "本应用不复制文件内容，仅登记名称、大小与所在路径；原始文件由本人自行保管。",
+  "doc.title": "劳动人事争议仲裁申请书",
+  "doc.parties": "当事人信息",
+  "doc.claims": "仲裁请求",
+  "doc.facts": "事实与理由",
+  "doc.evidence": "证据和证据来源",
+  "doc.applicant_name": "申请人姓名",
+  "doc.applicant_id_card": "申请人身份证件号码",
+  "doc.id_card.note": "仲裁申请书须写明身份信息。本应用不校验证件号格式，由本人核对。",
+  "doc.applicant_address": "申请人送达地址",
+  "doc.applicant_phone": "申请人联系电话",
+  "doc.respondent_name": "被申请人名称",
+  "doc.respondent_address": "被申请人住所",
+  "doc.respondent_legal_rep": "法定代表人或者主要负责人",
+  "doc.claims_text": "仲裁请求事项",
+  "doc.facts_text": "事实与理由正文",
+  "doc.evidence_text": "证据清单正文",
+  "path.gap.none": "该途径的处理期限条文原文未收录，请在受理窗口确认。",
+  "archive.no_wage": "该城市未收录最低工资标准，一裁终局金额上限无法给出",
+  "doc.application": "劳动争议须先申请仲裁，对裁决不服再向人民法院起诉。本页面生成的文书名称为仲裁申请书，不是起诉状。",
+  "doc.blocked": "以下内容缺失时不可导出：{fields}",
+  "doc.disclaimer": "本申请书由本人核对填写，未经专业核对。",
+  "doc.generated": "生成时间 {time}",
+  "doc.from_facts": "取自本案事实",
+  "doc.empty": "尚无可用请求。请先完成事项处理流程。",
+  "time.title": "维权时间节点",
+  "time.date.start": "用工开始之日",
+  "time.date.target": "针对行为发生之日",
+  "time.date.termination": "劳动关系终止之日",
+  "time.date.filed": "递交仲裁申请书之日",
+  "time.date.accepted": "仲裁委受理之日",
+  "time.date.award": "收到裁决书之日",
+  "time.derived": "由上述日期推算的法定节点",
+  "time.chase": "催办记录",
+  "time.chase.add": "记录一次催办",
+  "time.chase.result": "对方答复",
+  "time.print": "打印时间节点表",
+  "time.ics": "导出日历文件",
+  "time.target.note": "该项仅作记录与证据线索，不用于推算法定期限。",
+  "calendar.prev_month": "上一月",
+  "calendar.next_month": "下一月",
+  "calendar.today": "本月",
+  "stage.title": "程序阶段与进度",
+  "stage.done": "已经走完的部分",
+  "stage.next": "接下来的一件事",
+  "stage.other_side": "现在轮到对方在期限内办事",
+  "stage.node.line": "{title}｜{clock_line}",
+  "stage.phase.1.title": "第一段：最难的是开始",
+  "stage.phase.1.body": "这一步最容易卡住。不是没道理，是不知道下一步该做什么。把发生过的事一条条写下来，你就知道自己走到哪了。",
+  "stage.phase.2.title": "第二段：最难的是等答复",
+  "stage.phase.2.body": "材料交上去之后没有回音，这段日子最难熬。没有回音是程序本身的样子，不是说你没有道理。这一段只做一件事：到日子就去问一次，把每次问的结果记下来。",
+  "stage.phase.3.title": "第三段：最难的是快到期",
+  "stage.phase.3.body": "期限快到的时候最容易慌，一慌就容易做错决定。这时候不用急着和单位争论，把材料补齐、按时交上去更要紧。",
+  "stage.collective": "一个人去主张权利，对方可以从容拖延。去的人多了，违法就成了一笔算不过来账的成本。本应用不统计有多少人用过，这句话是这个项目的立场，不是数据。",
+  "stage.boundary": "这一页不判断输赢，不算能拿回多少钱，也不说该不该请律师。",
+  "law.title": "法律规定查询",
+  "law.search_prompt": "输入法名、条号或关键词。",
+  "law.results": "检索结果",
+  "law.count": "共 {n} 条",
+  "law.none": "未检索到相关条文。本应用收录范围有限，可在本页末尾记下该问题，转入待核实事项。",
+  "law.group_note": "分类",
+  "law.reviewed_flag": "未经专业核对",
+  "law.quote_source": "出处",
+  "law.scope_note": "收录范围",
+  "law.gaps": "本应用未收录原文的领域",
+  "onb.title": "入职前事项核对",
+  "onb.progress": "已核对 {n} / {total} 项",
+  "onb.trap": "常见说法",
+  "onb.verify.ask": "现场核对",
+  "onb.done": "已核对",
+  "onb.not_yet": "尚未核对",
+  "onb.print": "打印入职核对清单",
+  "meta.city": "工作城市",
+  "meta.province": "广东省内城市用于取值最低工资标准，其他省份本应用未收录。",
+  "archive.title": "档案",
+  "archive.saved_at": "本机已保存 {time}",
+  "archive.unsaved": "本机尚未保存",
+  "archive.backup_at": "最近一次存成文件：{time}",
+  "archive.export": "存成一个文件",
+  "archive.import": "从文件读回",
+  "archive.wipe": "抹除本机全部记录",
+  "archive.wipe.confirm": "抹除后本档案的事实、材料、文书与日期均不可恢复，打印件不受影响。确认执行。",
+  "archive.shared": "所有记录保存在本机浏览器与本人选定的文件中，不上传。",
+  "archive.public_machine": "若本机为工作单位或他人使用，请在使用结束时执行抹除本机全部记录。",
+  "help.title": "使用说明与数据边界",
+  "help.limit": "本应用的限制",
+  "help.limits": [
+   "不是法律服务，不代理任何案件，不出具法律意见。",
+   "不替代律师。本应用负责把材料整理清楚，并指引到法律援助机构或仲裁委员会。",
+   "不点名任何未经生效裁判认定的用人单位。",
+   "所有结论均可点开对应条文原文；原文未经专业核对的，界面会标注。",
+   "本应用不联网，不请求任何网络地址，不上传任何内容。"
+  ],
+  "self.title": "内容与核对状态",
+  "self.pending_sources": "未取得可核对原文的引用",
+  "clock.labor_ongoing": "在职期间追索劳动报酬不受一年仲裁时效限制。劳动关系一旦终止，应自终止之日起一年内申请。考勤记录、监控资料与证人会随时间灭失，仍建议尽快提出。",
+  "clock.missing_both_dates": "缺少欠薪发生时间与劳动关系终止时间，无法计算期限，请先补充。",
+  "clock.no_end_date": "未填劳动关系终止日期，以下按拖欠发生之日起算，结果偏早。若实际离职日期更晚，期限也更晚，但请按此日期准备材料。",
+  "clock.missing_infringement_date": "缺少知道权利被侵害之日，无法计算仲裁时效。",
+  "clock.interruption_after_expiry": "所填主张权利之日已晚于原时效届满日，中断不成立。期限可能已于 {expiry} 届满，仍可提交申请，是否超过时效由仲裁委员会认定，不宜自行放弃。",
+  "clock.expired": "按已填信息推算，期限可能已于 {expiry} 届满。仍可提交申请：时效是否届满、是否存在中断或中止，由劳动争议仲裁委员会认定，不宜自行放弃。",
+  "clock.suspension": "所填情形可能构成时效中止，但中止的认定条件严格。不宜因此推迟提交，应先提交，再就中止事由咨询法律援助机构。",
+  "clock.under_60": "剩余时间不足六十日，应立即准备材料。",
+  "clock.default": "本结果仅为期限提示，法定判断以劳动争议仲裁委员会为准。",
+  "clock.missing_conduct_date": "缺少违法行为发生时间，无法计算查处期限。",
+  "clock.inspection_lapsed": "违法行为可能已超过二年查处期限，监察渠道可能不再受理。追索劳动报酬请优先走仲裁，两条路的期限规则不同。",
+  "clock.missing_filed_date": "尚未记录递交仲裁申请书之日，无法计算受理审查期限。",
+  "clock.acceptance_overdue": "受理审查期限已过且未收到通知。《劳动争议调解仲裁法》第二十九条规定，不予受理或者逾期未作出决定的，可以就该劳动争议事项向人民法院提起诉讼。先到仲裁委员会窗口询问一次，再决定是否起诉。",
+  "clock.acceptance_running": "受理审查期限内的等待属正常状态。届满当日未收到通知即可询问。",
+  "clock.missing_accepted_date": "尚未记录受理之日，无法计算审限届满日。",
+  "clock.trial_overdue": "标准审限已过。逾期未作出裁决的，可以就该劳动争议事项向人民法院起诉。",
+  "clock.trial_running": "自受理之日起四十五日内应当结束；案情复杂经批准可延长十五日。延长需经批准，不必然发生。",
+  "clock.missing_award_date": "尚未记录收到裁决书之日，无法计算起诉期限。",
+  "clock.court_overdue": "起诉期限可能已于 {expiry} 届满。是否已生效需向仲裁委员会或人民法院确认。",
+  "clock.court_running": "自收到裁决书之日起十五日内可向人民法院起诉。一裁终局限制的是用人单位的起诉权，劳动者对一裁终局的裁决不服仍可在该期限内起诉。",
+  "clock.missing_start_date": "尚未记录用工开始之日，无法计算未订立书面劳动合同的二倍工资差额窗口。",
+  "clock.double_wage_window": "二倍工资差额的起算日存在不同算法，本应用不作判断。以下按最早可能的日期推算：起算日偏早至多让人提早准备，偏晚则可能错过期限。",
+  "node.acceptance": "受理审查期限",
+  "node.acceptance.action": "询问受理结果",
+  "node.trial": "仲裁审限届满",
+  "node.trial.action": "询问案件进展",
+  "node.court": "向人民法院起诉期限",
+  "node.court.action": "确认裁决是否生效",
+  "node.double_wage": "二倍工资差额主张期限",
+  "node.double_wage.action": "补齐劳动关系起算证据",
+  "describe.ask.label": "补充说明",
+  "evidence.file.label": "本机文件",
+  "flow.optional": "选填",
+  "flow.required": "这一项要回答后才能继续。确实无法确认的，点『无法确认』，该项会记入待核实事项并在文书中标注。",
+  "date.stale": "原记录「{value}」无法识别为日期，已留空，请用日期控件重新填写。",
+  "result.clock_title": "本项请求的期限提示",
+  "evidence.group.worker": "本人现在可以取得的材料",
+  "evidence.group.employer": "需要由用人单位提供的材料",
+  "onb.timing": "办理时点",
+  "onb.answer": "可以这样回答",
+  "stage.owed.commission": "现在轮到仲裁机构在期限内办事",
+  "onb.lead": "工资被拖欠之后再维权，花费的精力远多于在职期间的防范。本页不询问具体案情，只做两件事：应当留存的材料当场留存，口头约定当场变成文字。",
+  "procedure.jurisdiction.suggest": "建议优先",
+  "calendar.legend": "黄色为推算出的法定期限，红色为已逾期，绿色为本人填写的日期，蓝框为今日。",
+  "time.date_input": "本人记录的日期",
+  "time.ics.none": "尚未记录任何日期，导出按钮暂不可用。填写日期或完成情况判断后即可导出。"
+ }
+}

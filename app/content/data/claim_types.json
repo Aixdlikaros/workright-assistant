@@ -1,0 +1,140 @@
+{
+  "id": "claim_types",
+  "version": 1,
+  "reviewed": false,
+  "_note": [
+    "诉求类型表。一段劳动关系里可以同时有几件事：欠薪、没签合同的二倍工资差额、违法解除的赔偿金，",
+    "各有各的时效起算点，也各自要各自的证据。合并成一条会让人只去证明其中一件。",
+    "本表不写新的说法：title 若与问询流程 vocabulary 里同一个 code 并存，必须逐字一致，检查器挡这件事。",
+    "clock 只有四种取值：labor_remuneration / general / inspection / none。前三者对应 :core 里已实现且已测的计算，",
+    "none 表示本应用没有核对过这件事的期限算法——此时 why_none 与 exit 必填，界面显示『期限待确认』并生成一条待办，",
+    "绝不允许凭空给出一个截止日。",
+    "rules 里的每个 id 必须是 content/rules/workplace_standards.rules.json 已存在的条目；没有条文可指的诉求类型不进本表。",
+    "scene 必须是 content/events/worker_events.events.json 已声明的事件 id，这样首页芯片与案件诉求说的是同一批事。"
+  ],
+  "types": [
+    {
+      "id": "wage_arrears",
+      "code": "wage_arrears",
+      "title": "被拖欠的工资",
+      "clock": "labor_remuneration",
+      "trigger": {
+        "label": "劳动关系终止之日",
+        "fact": "termination_date",
+        "note": "仍在职时追索劳动报酬不受一年仲裁时效限制；一旦离职，从离职之日起一年内提出。"
+      },
+      "rules": [
+        "payday",
+        "final_pay",
+        "arbitration_limitation"
+      ],
+      "scene": "arrears"
+    },
+    {
+      "id": "overtime_pay",
+      "title": "加班费",
+      "clock": "labor_remuneration",
+      "trigger": {
+        "label": "劳动关系终止之日",
+        "fact": "termination_date",
+        "note": "加班费属于劳动报酬，与欠薪同一条时效规则；考勤记录与工资基数是这一项的关键证据。"
+      },
+      "rules": [
+        "overtime_rates",
+        "overtime_limit",
+        "arbitration_limitation"
+      ],
+      "scene": "arrears"
+    },
+    {
+      "id": "double_wage_difference",
+      "code": "double_wage_difference",
+      "title": "未订立书面劳动合同期间的二倍工资差额",
+      "clock": "general",
+      "trigger": {
+        "label": "知道自己未签书面合同、单位应当支付差额之日",
+        "fact": null,
+        "note": "这一项的起算日存在不同算法，本应用不作判断。填本人最早能够证明的日期：起算日偏早至多让人提早准备，偏晚则可能错过期限。"
+      },
+      "rules": [
+        "no_contract_double",
+        "contract_deadline",
+        "arbitration_limitation"
+      ],
+      "scene": "no_contract"
+    },
+    {
+      "id": "illegal_dismissal_compensation",
+      "title": "单位违法解除劳动合同的赔偿金",
+      "clock": "general",
+      "trigger": {
+        "label": "收到解除通知之日",
+        "fact": "termination_date",
+        "note": "解除是否违法、有无书面通知，需要人判断；期限只按已填日期推算。"
+      },
+      "rules": [
+        "illegal_dismiss",
+        "arbitration_limitation",
+        "who_proves"
+      ],
+      "scene": "dismissed"
+    },
+    {
+      "id": "severance",
+      "title": "解除劳动合同的经济补偿",
+      "clock": "general",
+      "trigger": {
+        "label": "劳动关系终止之日",
+        "fact": "termination_date",
+        "note": "经济补偿与违法解除赔偿金通常只能主张其一，先请人确认属于哪一种。"
+      },
+      "rules": [
+        "severance_formula",
+        "quit_for_no_insurance",
+        "arbitration_limitation"
+      ],
+      "scene": "dismissed"
+    },
+    {
+      "id": "social_insurance_backpay",
+      "title": "要求单位补缴社会保险费",
+      "clock": "inspection",
+      "trigger": {
+        "label": "未缴、少缴行为终了之日",
+        "fact": null,
+        "note": "补缴社保一般不由仲裁委员会受理，走劳动监察与社保征收渠道；查处期限为行为终了之日起两年。"
+      },
+      "rules": [
+        "insurance_missed",
+        "insurance_deadline",
+        "inspection_window",
+        "covered_disputes"
+      ],
+      "scene": "insurance"
+    },
+    {
+      "id": "work_injury",
+      "title": "工伤待遇",
+      "clock": "none",
+      "why_none": "本应用未收录工伤认定申请期限与伤残待遇计算的条文原文，因此不给出期限，也不给出金额。",
+      "exit": "先拨打 12333 确认工伤认定的申请期限，再带材料去法律援助窗口当面问。",
+      "scene": "other"
+    },
+    {
+      "id": "annual_leave_pay",
+      "title": "未休年休假工资",
+      "clock": "none",
+      "why_none": "年休假天数与折算规则的条文原文尚未抄录核对，本应用不给出这一项的期限与金额。",
+      "exit": "去劳动监察窗口或法律援助窗口当面确认，也可以拨打 12348 咨询。",
+      "scene": "other"
+    },
+    {
+      "id": "other",
+      "title": "其他，暂无法说明的事项",
+      "clock": "none",
+      "why_none": "这件事在法律上叫什么还没有判断，本应用不在名称未定时给期限。",
+      "exit": "把经过按时间顺序写进日程记录，带着记录去法律援助窗口或 12348，由人先定性。",
+      "scene": "other"
+    }
+  ]
+}
