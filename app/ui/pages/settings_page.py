@@ -1,4 +1,20 @@
 # -*- coding: utf-8 -*-
+# workright-assistant - labor rights assistant for ordinary workers
+# Copyright (C) 2026 Aixdlikaros
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """设置：主题、我的信息、提醒、数据备份与恢复、关于。
 
 分组设置界面，不同分组用不同排布：主题是可选卡片，信息是表单，备份是操作清单。

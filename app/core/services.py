@@ -1,4 +1,20 @@
 # -*- coding: utf-8 -*-
+# workright-assistant - labor rights assistant for ordinary workers
+# Copyright (C) 2026 Aixdlikaros
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """业务服务层：所有读写数据库的操作都集中在这里，界面只调用这些函数。
 
 这样做的原因：让"数据怎么变"与"界面怎么显示"分开，迁移、备份、测试都能

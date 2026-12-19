@@ -4,7 +4,7 @@
 
 [![tests](https://github.com/Aixdlikaros/workright-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/Aixdlikaros/workright-assistant/actions/workflows/tests.yml)
 [![python](https://img.shields.io/badge/python-3.11-blue)](https://www.python.org/downloads/)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![license](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-Windows-lightgrey)]()
 
 ![维权日历](shots/calendar-classic_white-1440x900.png)
@@ -248,4 +248,21 @@ python -m PyInstaller --noconfirm --clean --onefile --windowed \
 
 ## 许可
 
-[MIT](LICENSE)
+[GNU General Public License v3.0](LICENSE)（GPL-3.0）
+
+**Copyright (C) 2026 Aixdlikaros**
+
+选择 GPL-3.0 而不是宽松许可，是因为这个工具的使用者是最没有议价能力的那一方：
+
+| 条款 | 意味着什么 |
+|---|---|
+| **衍生作品必须开源** | 谁都可以改，但改动后的版本必须以 GPL-3.0 继续公开。不会有人把它包装成闭源收费软件卖给你 |
+| **允许商用，但商用者不能把社区锁在外面** | 律所、工会、法律援助机构都可以拿去用、可以收费服务，但代码改动要回馈上游 |
+| **专利授权** | 贡献者向使用者授予专利许可，防止有人拿专利反过来卡住用户 |
+| **必须保留版权与许可声明** | 转发、二次分发都不能抹掉出处 |
+
+如果你的项目要引用本仓库的代码，衍生作品需要同样采用 GPL-3.0。
+
+只想要条文内容（`app/content/data/` 里的法律文本、清单、地区参数）的话，那些本身来自公开的法律法规与公开信息，可以单独取用，不受本许可限制。
+
+> 这不是法律意见。商业使用前请自行确认合规性，或咨询律师。

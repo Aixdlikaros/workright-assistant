@@ -1,4 +1,20 @@
 # -*- coding: utf-8 -*-
+# workright-assistant - labor rights assistant for ordinary workers
+# Copyright (C) 2026 Aixdlikaros
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """实际操作验收：在真实窗口对象上把主要业务流程走一遍，输出通过/失败清单。
 
 不是单元测试的替代品，而是"人真的点了这些按钮之后会发生什么"的逐项核对。

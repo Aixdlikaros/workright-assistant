@@ -1,4 +1,20 @@
 # -*- coding: utf-8 -*-
+# workright-assistant - labor rights assistant for ordinary workers
+# Copyright (C) 2026 Aixdlikaros
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """内容层：读取随程序附带、已核对过的条文与清单数据。
 
 内容文件是从原工程的 data 目录机械复制过来的，条文原文逐字保留，

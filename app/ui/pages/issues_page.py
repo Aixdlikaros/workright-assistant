@@ -1,4 +1,20 @@
 # -*- coding: utf-8 -*-
+# workright-assistant - labor rights assistant for ordinary workers
+# Copyright (C) 2026 Aixdlikaros
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
 """劳动问题：左边一列列表，右边一份可读的详情。
 
 详情不是 CRM 表单，而是按普通人的阅读顺序排的七块：
