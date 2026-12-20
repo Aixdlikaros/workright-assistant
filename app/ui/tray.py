@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QAction
@@ -101,6 +102,7 @@ class TrayController(QObject):
         except Exception:
             return
         today = dt.date.today()
+        self._load_shown()
         fresh = []
         for item in items:
             event = item["event"]
@@ -124,7 +126,37 @@ class TrayController(QObject):
             )
         # 过期条目清理，避免字典无限增长
         self._shown = {k: v for k, v in self._shown.items() if v == today}
+        self._save_shown()
         self._refresh_tooltip(len(items))
+
+    def _load_shown(self) -> None:
+        """从设置读回"今天已经提醒过谁"。
+
+        只放内存里的话，程序每重启一次就把当天的事项再弹一遍。
+        """
+        try:
+            raw = db.get_setting(self.ctx.session, "reminder_shown", "") or ""
+            if not raw:
+                return
+            payload = json.loads(raw)
+            today = dt.date.today()
+            for key, value in payload.items():
+                try:
+                    if dt.date.fromisoformat(str(value)) == today:
+                        self._shown[int(key)] = today
+                except (TypeError, ValueError):
+                    continue
+        except Exception:
+            return
+
+    def _save_shown(self) -> None:
+        try:
+            payload = {str(k): v.isoformat() for k, v in self._shown.items()}
+            db.set_setting(self.ctx.session, "reminder_shown",
+                           json.dumps(payload, ensure_ascii=False))
+            self.ctx.session.commit()
+        except Exception:
+            pass
 
     def _refresh_tooltip(self, pending: int | None = None) -> None:
         if self._tray is None:

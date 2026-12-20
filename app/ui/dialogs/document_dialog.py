@@ -87,6 +87,10 @@ class DocumentDialog(BaseDialog):
         export_txt = button("导出文本", "default", icon_name="file-text")
         export_txt.clicked.connect(self._export_txt)
         self.add_footer(export_txt)
+        export_pack = button("导出 AI 写作包", "default", icon_name="file-text")
+        export_pack.setToolTip("生成含事实、规则、格式的 Markdown 文件，交给任何 AI 按标准改写")
+        export_pack.clicked.connect(self._export_ai_pack)
+        self.add_footer(export_pack)
         print_btn = button("打印", "default", icon_name="printer")
         print_btn.clicked.connect(self._print)
         self.add_footer(print_btn)
@@ -150,6 +154,16 @@ class DocumentDialog(BaseDialog):
             return
         documents.export_txt(self._editor.toPlainText(), path)
         self._status.setText(f"已导出：{path}")
+
+    def _export_ai_pack(self) -> None:
+        """导出 AI 写作包：材料 + 规则 + 格式 + 自检清单，用户自己挑 AI 去写。"""
+        doc_type = self._seg.current()
+        title = DOC_LABELS.get(doc_type, "文书")
+        path = self._target_path(".md", f"{title}-AI写作包")
+        if not path:
+            return
+        documents.export_ai_prompt(self.session, self.issue, doc_type, path)
+        self._status.setText(f"已导出 AI 写作包：{path}（发给 AI 前可先删掉不想外传的内容）")
 
     def _print(self) -> None:
         printer = QPrinter(QPrinter.HighResolution)

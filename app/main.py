@@ -356,6 +356,10 @@ class MainWindow(FramelessWindow):
         self._settings.setValue("window/geometry", self.saveGeometry())
         self._settings.sync()
         super().closeEvent(event)
+        # 显式结束进程：即使还有别的顶层窗口残留，点 X 也必须真的退出。
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
 
 
 def _install_excepthook(app: QApplication) -> None:
@@ -381,6 +385,9 @@ def create_app(argv: list[str] | None = None) -> tuple[QApplication, MainWindow]
     app.setApplicationDisplayName(APP_NAME)
     app.setStyle("Fusion")
     app.setFont(theme.app_font(theme.TYPE["body"]))
+    # 点 X 就该退出。不要依赖"最后一个窗口关闭"这种隐式判断：
+    # 只要有别的顶层窗口（提示条、残留弹窗）还visible，进程就会一直留着。
+    app.setQuitOnLastWindowClosed(True)
 
     db.init_engine()
     db.ensure_schema()

@@ -53,6 +53,19 @@ from ..dialogs.event_dialog import EventDialog
 from ..dialogs.issue_dialog import IssueDialog
 from ..timeline import TimelinePanel
 from ..widgets import SearchBox, Segmented, button, label, scroll_area, tool_button
+from ..work_calendar import WorkCalendar
+
+
+def _make_calendar():
+    """特性开关：默认用 QCalendarWidget 版；WORKRIGHTS_LEGACY_CALENDAR=1 回退旧画布。
+
+    保留旧实现一整轮回归期，确认无问题后再删除 MonthCanvas。
+    """
+    import os
+
+    if os.environ.get("WORKRIGHTS_LEGACY_CALENDAR") == "1":
+        return MonthCanvas()
+    return WorkCalendar()
 
 
 class CalendarPage(QWidget):
@@ -152,7 +165,7 @@ class CalendarPage(QWidget):
         holder_layout = QVBoxLayout(self._canvas_holder)
         holder_layout.setContentsMargins(0, 0, 0, 0)
         holder_layout.setSpacing(0)
-        self._canvas = MonthCanvas()
+        self._canvas = _make_calendar()
         self._canvas.day_selected.connect(self._on_day_selected)
         self._canvas.day_activated.connect(self._on_day_activated)
         self._canvas.event_activated.connect(self._open_event_by_id)

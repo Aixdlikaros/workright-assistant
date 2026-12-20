@@ -26,7 +26,7 @@ from __future__ import annotations
 import datetime as dt
 
 from PySide6.QtCore import QDate, QPoint, QSize, Qt, Signal
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QColor, QMouseEvent, QTextCharFormat
 from PySide6.QtWidgets import (
     QCalendarWidget,
     QCheckBox,
@@ -100,7 +100,12 @@ class BaseDialog(QDialog):
         self._scroll.setFrameShape(QFrame.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._scroll.setWidget(self.body)
-        self._scroll.setStyleSheet("background: transparent;")
+        # 必须带选择器：无选择器的样式会级联到所有后代控件，
+        # 连带把弹层里的 QCalendarWidget 背景刷成透明，间接渲染成黑底。
+        self._scroll.setStyleSheet(
+            "QScrollArea { background: transparent; }"
+            "QScrollArea > QWidget > QWidget { background: transparent; }"
+        )
         root.addWidget(self._scroll, 1)
 
         footer = QWidget()
@@ -213,13 +218,13 @@ class DateField(QWidget):
         if self._value:
             self._button.setText(self._value.strftime("%Y-%m-%d"))
             self._button.setStyleSheet(
-                "QPushButton { text-align: left; padding: 0 9px; min-height: 28px; }"
+                "QPushButton { text-align: left; padding: 0 9px; }"
             )
         else:
             self._button.setText(self._placeholder)
             self._button.setStyleSheet(
                 f"QPushButton {{ color: {theme.color('text_tertiary')}; text-align: left; "
-                f"padding: 0 9px; min-height: 26px; }}"
+                f"padding: 0 9px; }}"
             )
         if self._clear:
             self._clear.setVisible(bool(self._value))
@@ -227,6 +232,8 @@ class DateField(QWidget):
     def _open_picker(self) -> None:
         dialog = QDialog(self)
         dialog.setWindowFlags(Qt.Popup | Qt.FramelessWindowHint)
+        # 弹层是临时窗口：关掉就销毁，否则每打开一次就多留一个 QDialog 到进程退出
+        dialog.setAttribute(Qt.WA_DeleteOnClose, True)
         dialog.setStyleSheet(
             f"QDialog {{ background: {theme.color('surface')}; "
             f"border: 1px solid {theme.color('border_strong')}; }}"
@@ -237,8 +244,18 @@ class DateField(QWidget):
         calendar = QCalendarWidget()
         calendar.setGridVisible(False)
         calendar.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader)
+        # 与主页月历画布保持一致：周日为第一列（dates.month_matrix 也是周日开头）
+        calendar.setFirstDayOfWeek(Qt.Sunday)
+        # 周末文字用主题的次级色，取代 Qt 默认的红色，避免和五套主题打架
+        weekend_format = QTextCharFormat()
+        weekend_format.setForeground(QColor(theme.color("text_secondary")))
+        calendar.setWeekdayTextFormat(Qt.Saturday, weekend_format)
+        calendar.setWeekdayTextFormat(Qt.Sunday, weekend_format)
+        # QCalendarWidget 的 sizeHint 只有 153px 高，会给 QSS 撑高的行切掉第 6 周
+        calendar.setMinimumHeight(184)
         current = self._value or dt.date.today()
         calendar.setSelectedDate(QDate(current.year, current.month, current.day))
+        calendar.setCurrentPage(current.year, current.month)
         layout.addWidget(calendar)
         row = QHBoxLayout()
         row.addStretch(1)
@@ -263,6 +280,16 @@ class DateField(QWidget):
         calendar.activated.connect(lambda _d: accept())
         point = self._button.mapToGlobal(QPoint(0, self._button.height() + 4))
         dialog.adjustSize()
+        screen = self._button.screen()
+        if screen is not None:
+            # 靠近屏幕底部时向上翻，避免弹层被裁掉
+            area = screen.availableGeometry()
+            x = max(area.left() + 8, min(point.x(), area.right() - dialog.width() - 8))
+            y = point.y()
+            if y + dialog.height() > area.bottom() - 8:
+                y = self._button.mapToGlobal(QPoint(0, -dialog.height() - 4)).y()
+            y = max(area.top() + 8, y)
+            point = QPoint(x, y)
         dialog.move(point)
         dialog.exec()
 
@@ -330,7 +357,10 @@ def form_row(text: str, widget: QWidget, *, hint: str = "", required: bool = Fal
     caption_box = QVBoxLayout()
     caption_box.setContentsMargins(0, 0, 0, 0)
     caption_box.setSpacing(2)
-    caption = label(text + (" *" if required else ""), "Faint")
+    caption = label(text, "Faint")
+    if required:
+        # 必填星号用危险色，和灰掉的标签文字区分开
+        caption.setText(f'{text} <span style="color:{theme.color("danger")}">*</span>')
     caption.setFixedWidth(label_width)
     caption.setAlignment(Qt.AlignLeft | Qt.AlignTop)
     caption_box.addWidget(caption)

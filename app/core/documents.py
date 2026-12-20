@@ -42,6 +42,25 @@ from .constants import (
 )
 from .models import Event, Issue
 
+CJK_BODY_FONT = "宋体"
+CJK_HEAD_FONT = "黑体"
+
+
+def _apply_font(target, name: str) -> None:
+    """同时设置西文与中文字体。
+
+    python-docx 的 font.name 只写 w:ascii / w:hAnsi，中文（CJK）走的是
+    w:eastAsia；不设它，Word 会用主题的东亚字体（通常是等线），宋体不生效。
+    """
+    from docx.oxml.ns import qn
+
+    target.font.name = name
+    element = getattr(target, "_element", None)
+    if element is None:
+        element = getattr(target, "element", None)
+    rpr = element.get_or_add_rPr()
+    rpr.get_or_add_rFonts().set(qn("w:eastAsia"), name)
+
 PENDING = "【待填写】"
 UNCONFIRMED = "【待确认】"
 NO_EVIDENCE = "（暂无关联证据）"
@@ -391,7 +410,7 @@ def export_docx(text: str, path: str | Path, *, title: str = "") -> Path:
     path = Path(path)
     document = Docx()
     style = document.styles["Normal"]
-    style.font.name = "宋体"
+    _apply_font(style, CJK_BODY_FONT)      # 西文 + 中文都设为宋体
     style.font.size = Pt(12)
 
     lines = text.splitlines()
@@ -404,7 +423,7 @@ def export_docx(text: str, path: str | Path, *, title: str = "") -> Path:
             run = heading.add_run(title or line.strip())
             run.bold = True
             run.font.size = Pt(18)
-            run.font.name = "黑体"
+            _apply_font(run, CJK_HEAD_FONT)   # 标题真正用黑体
             first = False
             continue
         if not line.strip():
@@ -415,7 +434,85 @@ def export_docx(text: str, path: str | Path, *, title: str = "") -> Path:
             run = para.add_run(line)
             run.bold = True
             run.font.size = Pt(14)
+            _apply_font(run, CJK_HEAD_FONT)
             continue
         document.add_paragraph(line)
     document.save(str(path))
+    return path
+# ---------------------------------------------------------------- AI 写作包
+AI_PACK_HEADER = """# {title} · AI 写作包
+
+> 本文件由「劳动者维权助手」生成，**包含你的真实案件信息**。
+> 发给任何 AI 之前，请先通读一遍，把不想外传的内容（身份证号、住址、电话）删掉。
+
+---
+
+## 一、你的任务
+
+你是帮助普通劳动者写法律文书的助手。请把下面「三、案件材料」改写成一份《{title}》，
+交给劳动人事争议仲裁委员会。读者是仲裁员，不是律师。
+
+## 二、硬性规则（违反任何一条，这份文书就不能用）
+
+1. **不许编造法律条文**。只能引用「三、案件材料」里已经出现的法条；没有就写「依据《劳动法》相关规定」，不要自造条号。
+2. **金额、日期、单位名称必须与材料完全一致**，不得四舍五入、不得改写。
+3. **材料里没有的信息，一律写「（待补充）」**，不要猜测、不要编造经历。
+4. 用第一人称（「申请人」指本人），把口语改成书面语，但**不要用华丽辞藻**，不要写「恳请青天大老爷」这类话。
+5. 一段只说一件事；时间用「2026 年 9 月 10 日」这种完整写法。
+6. 输出**纯文本**，不要 Markdown 表格、不要加粗、不要 emoji。
+
+## 三、案件材料（程序已整理好，可直接用）
+
+{body}
+
+## 四、输出格式
+
+严格按下面顺序输出，缺哪项就写「（待补充）」：
+
+```
+劳动仲裁申请书
+
+申请人：（姓名、性别、出生日期、住址、联系电话）
+被申请人：（单位全称、统一社会信用代码、住所、法定代表人）
+
+仲裁请求
+一、……
+二、……
+
+事实与理由
+（按时间顺序叙述，每段一件事）
+
+此致
+XX 市 XX 区劳动人事争议仲裁委员会
+
+申请人（签名）：
+日期：
+```
+
+## 五、交给我之前的自检
+
+- [ ] 请求事项里每一笔金额，都能在材料里找到对应数字
+- [ ] 引用的法条，材料里都出现过
+- [ ] 没有出现「（待补充）」以外的新事实
+- [ ] 日期、单位名称与材料逐字一致
+- [ ] 全文没有 Markdown 符号
+"""
+
+
+def build_ai_prompt(session, issue: Issue, doc_type: str) -> tuple[str, str]:
+    """生成给任意 AI 用的写作包（Markdown 文本）。
+
+    和 build() 的区别：build() 直接产出可提交的成稿；这里产出的是
+    「材料 + 规则 + 格式 + 自检清单」，让用户自己挑 AI 去写。
+    两个版本并存，用户爱用哪个用哪个。
+    """
+    title, body = build(session, issue, doc_type)
+    text = AI_PACK_HEADER.format(title=title, body=body.strip())
+    return f"{title}-AI写作包", text
+
+
+def export_ai_prompt(session, issue: Issue, doc_type: str, path: str | Path) -> Path:
+    _title, text = build_ai_prompt(session, issue, doc_type)
+    path = Path(path)
+    path.write_text(text, encoding="utf-8")
     return path

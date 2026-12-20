@@ -267,7 +267,9 @@ def _check_asset() -> str:
     return _write_asset("check", draw)
 
 
-def _chevron_asset() -> str:
+def _chevron_asset(up: bool = False) -> str:
+    """下拉箭头。up=True 时生成朝上的版本，供 QSpinBox 的上箭头使用。"""
+
     def draw(painter) -> None:
         from PySide6.QtCore import QPointF, Qt
         from PySide6.QtGui import QPainterPath, QPen
@@ -277,12 +279,17 @@ def _chevron_asset() -> str:
         pen.setCapStyle(Qt.RoundCap)
         pen.setJoinStyle(Qt.RoundJoin)
         painter.setPen(pen)
-        path = QPainterPath(QPointF(6.5, 9.5))
-        path.lineTo(12, 15)
-        path.lineTo(17.5, 9.5)
+        if up:
+            path = QPainterPath(QPointF(6.5, 14.5))
+            path.lineTo(12, 9)
+            path.lineTo(17.5, 14.5)
+        else:
+            path = QPainterPath(QPointF(6.5, 9.5))
+            path.lineTo(12, 15)
+            path.lineTo(17.5, 9.5)
         painter.drawPath(path)
 
-    return _write_asset("chevron", draw)
+    return _write_asset("chevron-up" if up else "chevron", draw)
 
 
 def build_qss(theme: Theme) -> str:
@@ -290,8 +297,10 @@ def build_qss(theme: Theme) -> str:
     font_family = ", ".join(FONT_STACK)
     check_icon = _check_asset()
     chevron_icon = _chevron_asset()
+    chevron_up_icon = _chevron_asset(up=True)
     check_rule = f"image: url({check_icon});" if check_icon else ""
     chevron_rule = f"image: url({chevron_icon});" if chevron_icon else ""
+    chevron_up_rule = f"image: url({chevron_up_icon});" if chevron_up_icon else ""
     return f"""
 * {{
     font-family: {font_family};
@@ -410,9 +419,12 @@ QPushButton[variant="ghost"] {{
 QPushButton[variant="ghost"]:hover {{ background: {c('hover')}; color: {c('text')}; }}
 QPushButton[variant="ghost"]:checked {{ background: {c('accent_tint')}; color: {c('accent')}; }}
 QPushButton[variant="danger"] {{
-    background: transparent; border: 1px solid transparent; color: {c('danger')};
+    background: {c('surface')}; border: 1px solid {c('border_strong')}; color: {c('danger')};
 }}
-QPushButton[variant="danger"]:hover {{ background: {c('danger_soft')}; }}
+QPushButton[variant="danger"]:hover {{
+    background: {c('danger_soft')}; border-color: {c('danger')};
+}}
+QPushButton[variant="danger"]:pressed {{ background: {c('danger_soft')}; }}
 QPushButton[variant="soft"] {{
     background: {c('accent_tint')};
     border: 1px solid {c('accent_border')};
@@ -481,9 +493,6 @@ QLineEdit:disabled, QTextEdit:disabled, QComboBox:disabled, QDateEdit:disabled {
 }}
 QLineEdit#SearchBox {{ padding-left: 6px; background: {c('surface_sunken')}; border-color: {c('border')}; }}
 QLineEdit#SearchBox:focus {{ background: {c('surface')}; border-color: {c('accent')}; }}
-QLineEdit#TitleEdit {{
-    font-size: {TYPE['h2']}px; font-weight: 600; padding: 6px 8px;
-}}
 QComboBox::drop-down {{ border: none; width: 24px; }}
 QComboBox::down-arrow {{ {chevron_rule} width: 12px; height: 12px; }}
 QComboBox QAbstractItemView {{
@@ -496,13 +505,58 @@ QComboBox QAbstractItemView {{
 }}
 QDateEdit::drop-down {{ border: none; width: 24px; }}
 QDateEdit::down-arrow {{ {chevron_rule} width: 12px; height: 12px; }}
+
+/* ---------- 日历（DateField 弹层；必须显式覆盖，否则会吃系统深色调色板） ---------- */
+QCalendarWidget {{
+    background: {c('surface')};
+    color: {c('text')};
+    border: none;
+}}
 QCalendarWidget QWidget {{ alternate-background-color: {c('surface')}; }}
+QCalendarWidget QWidget#qt_calendar_navigationbar {{
+    background: {c('bg')};
+    border: none;
+    border-bottom: 1px solid {c('border')};
+}}
+QCalendarWidget QToolButton {{
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    color: {c('text')};
+    font-size: {TYPE['small']}px;
+    font-weight: 600;
+    padding: 2px 6px;
+    margin: 1px;
+    min-height: 22px;
+}}
+QCalendarWidget QToolButton:hover {{ background: {c('hover')}; }}
+QCalendarWidget QToolButton:pressed {{ background: {c('press')}; }}
+QCalendarWidget QToolButton::menu-indicator {{ image: none; }}
+QCalendarWidget QSpinBox {{
+    background: {c('surface')};
+    border: 1px solid {c('border_strong')};
+    border-radius: 5px;
+    color: {c('text')};
+    selection-background-color: {c('accent')};
+    selection-color: #FFFFFF;
+    padding: 1px 4px;
+    min-height: 22px;
+}}
+QCalendarWidget QSpinBox::up-button, QCalendarWidget QSpinBox::down-button {{
+    background: transparent;
+    border: none;
+    width: 14px;
+}}
+QCalendarWidget QSpinBox::up-arrow {{ {chevron_up_rule} width: 9px; height: 9px; }}
+QCalendarWidget QSpinBox::down-arrow {{ {chevron_rule} width: 9px; height: 9px; }}
 QCalendarWidget QAbstractItemView:enabled {{
     color: {c('text')};
     background: {c('surface')};
     selection-background-color: {c('accent')};
     selection-color: #FFFFFF;
+    outline: none;
 }}
+QCalendarWidget QAbstractItemView:disabled {{ color: {c('text_disabled')}; }}
 QCheckBox, QRadioButton {{ spacing: 8px; color: {c('text')}; }}
 QCheckBox::indicator, QRadioButton::indicator {{
     width: 15px; height: 15px;

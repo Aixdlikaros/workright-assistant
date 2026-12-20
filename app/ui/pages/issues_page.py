@@ -429,6 +429,10 @@ class IssueDetail(QWidget):
         AnalysisDialog(self.ctx.window or self, self.ctx.session, self.issue).exec()
 
     def _open_document(self, document=None) -> None:
+        # QPushButton.clicked 会把 checked(bool) 当第一个参数传进来；
+        # 直接连到本槽时 document 会是 False/True，不能当成 Document 用。
+        if isinstance(document, bool):
+            document = None
         self.ctx.session.commit()
         dialog = DocumentDialog(self.ctx.window or self, self.ctx.session, self.issue, document=document)
         dialog.exec()

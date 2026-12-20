@@ -33,19 +33,25 @@ from ...core.constants import (
 from .. import theme
 from ..widgets import confirm
 from ..widgets import button, label
-from .base import BaseDialog, DateField, form_row
+from .base import BaseDialog, DateField, form_row, section_caption
 
 
 class IssueDialog(BaseDialog):
     def __init__(self, parent: QWidget, session, *, issue=None):
         editing = issue is not None
-        super().__init__("编辑劳动问题" if editing else "新建劳动问题",
-                         "先把基本情况记下来，其他内容可以慢慢补", parent, width=620)
+        super().__init__(
+            "编辑劳动问题" if editing else "新建劳动问题",
+            "改完点保存；删除问题会保留它的事件与证据" if editing
+            else "先把基本情况记下来，其他内容可以慢慢补",
+            parent,
+            width=620,
+        )
         self.session = session
         self.issue = issue
         self.payload: dict | None = None
 
         body = self.body_layout
+        body.addWidget(section_caption("基本信息", "按营业执照、工资条上的写法填"))
         self._title = QLineEdit(issue.title if editing else "")
         self._title.setPlaceholderText("例如：某公司拖欠 2026 年 9-10 月工资")
         self._title.setFixedHeight(32)
@@ -66,7 +72,21 @@ class IssueDialog(BaseDialog):
         self._location.setPlaceholderText("工作地点")
         row_layout.addWidget(self._position, 1)
         row_layout.addWidget(self._location, 1)
-        body.addWidget(form_row("岗位 / 地点", row))
+        body.addWidget(form_row("岗位与地点", row))
+
+        body.addWidget(section_caption("劳动关系与工资"))
+        # 先定劳动关系，再填日期：在职的人没有离职日期，
+        # 顺序颠倒会让人以为离职日期也得填。
+        self._relation = QComboBox()
+        self._relation.setFixedHeight(30)
+        for key, text in RELATION_LABELS.items():
+            self._relation.addItem(text, key)
+        if editing:
+            index = self._relation.findData(issue.relation_status)
+            if index >= 0:
+                self._relation.setCurrentIndex(index)
+        self._relation.currentIndexChanged.connect(lambda _i: self._sync_end_date())
+        body.addWidget(form_row("劳动关系", self._relation))
 
         dates = QWidget()
         dates_layout = QHBoxLayout(dates)
@@ -79,17 +99,10 @@ class IssueDialog(BaseDialog):
             self._end.set_value(issue.end_date)
         dates_layout.addWidget(self._start, 1)
         dates_layout.addWidget(self._end, 1)
-        body.addWidget(form_row("入职 / 离职", dates, hint="所有期限都从这两个日期推算，尽量填准确"))
-
-        self._relation = QComboBox()
-        self._relation.setFixedHeight(30)
-        for key, text in RELATION_LABELS.items():
-            self._relation.addItem(text, key)
-        if editing:
-            index = self._relation.findData(issue.relation_status)
-            if index >= 0:
-                self._relation.setCurrentIndex(index)
-        body.addWidget(form_row("劳动关系", self._relation))
+        body.addWidget(form_row(
+            "入职与离职", dates,
+            hint="所有期限都从这两个日期推算；仍在职时离职日期不用填"))
+        self._sync_end_date()
 
         wages = QWidget()
         wage_layout = QHBoxLayout(wages)
@@ -101,9 +114,10 @@ class IssueDialog(BaseDialog):
         self._wage_actual.setPlaceholderText("实际发放，如 5200")
         wage_layout.addWidget(self._wage_agreed, 1)
         wage_layout.addWidget(self._wage_actual, 1)
-        body.addWidget(form_row("工资约定 / 实际", wages))
+        body.addWidget(form_row("工资约定与实际", wages))
 
         # 争议类型（多选按钮）
+        body.addWidget(section_caption("争议情况"))
         self._dispute_box = QWidget()
         dispute_layout = QVBoxLayout(self._dispute_box)
         dispute_layout.setContentsMargins(0, 0, 0, 0)
@@ -157,7 +171,31 @@ class IssueDialog(BaseDialog):
         save.clicked.connect(self._save)
         self.add_footer(cancel)
         self.add_footer(save)
-        self.resize(620, 660)
+        self._fit_height(620)
+
+    def _fit_height(self, width: int) -> None:
+        """按内容算高度，并夹在屏幕可用区域内。
+
+        之前固定 660，最后一行「备注」会被下沿切掉一半；
+        改成按内容自适应，屏幕矮时退回滚动区滚动，不再出现半截控件。
+        """
+        content = self.body.sizeHint().height()
+        target = content + 48 + 54 + 16      # 标题栏 + 按钮区 + 余量
+        limit = 760
+        screen = self.screen()
+        if screen is not None:
+            limit = min(limit, screen.availableGeometry().height() - 96)
+        self.resize(width, max(560, min(limit, target)))
+
+    def _sync_end_date(self) -> None:
+        """仍在职 / 不确定时不收离职日期。
+
+        字段保留在界面上（可见即可理解），但置灰；保存时按劳动关系把值置空，
+        避免"在职却带着离职日期"污染工作年限与期限推算。
+        """
+        left = self._relation.currentData() == "left"
+        self._end.setEnabled(left)
+        self._end.setToolTip("" if left else "劳动关系不是已离职，不需要填离职日期")
 
     def _save(self) -> None:
         title = self._title.text().strip()
@@ -166,7 +204,9 @@ class IssueDialog(BaseDialog):
             self._title.setFocus()
             return
         start = self._start.value()
-        end = self._end.value()
+        relation = self._relation.currentData()
+        # 只有"已离职"才采信离职日期
+        end = self._end.value() if relation == "left" else None
         if start and end and end < start:
             self._error.setText("离职日期早于入职日期，请检查。")
             return
@@ -177,7 +217,7 @@ class IssueDialog(BaseDialog):
             "location": self._location.text().strip(),
             "start_date": start,
             "end_date": end,
-            "relation_status": self._relation.currentData(),
+            "relation_status": relation,
             "wage_agreed": self._wage_agreed.text().strip(),
             "wage_actual": self._wage_actual.text().strip(),
             "dispute_types": [code for code, check in self._dispute_checks.items() if check.isChecked()],

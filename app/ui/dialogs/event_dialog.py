@@ -251,10 +251,22 @@ class EventDialog(BaseDialog):
             if event.deadline_meta:
                 self._basis_text.setPlainText(self._format_meta(event.deadline_meta))
         elif default_day is not None:
-            self._occurred_field.set_value(default_day)
-            self._notice_field.set_value(default_day)
-            self._planned_field.set_value(default_day)
-            self._deadline_field.set_value(default_day)
+            # 只填当前类型用得到的那个日期。四个字段全填会让一条"事实"事件
+            # 同时拥有计划日、期限日、通知日，污染期限带与提醒。
+            for field in self._date_fields_for(self._kind_seg.current()).values():
+                field.set_value(default_day)
+
+    def _date_fields_for(self, kind: str) -> dict[str, DateField]:
+        """该事件类型真正会用到的日期字段。与 _on_kind_changed 的可见性一致。"""
+        table = {
+            KIND_FACT: ("occurred",),
+            KIND_ACTION: ("occurred", "planned", "completed"),
+            KIND_TODO: ("planned", "completed"),
+            KIND_DEADLINE: ("planned", "deadline"),
+            KIND_NOTICE: ("notice", "deadline"),
+        }
+        names = table.get(kind, ("occurred",))
+        return {name: getattr(self, f"_{name}_field") for name in names}
 
     def _auto_reminder(self, key: str) -> None:
         if not self._remind_check.isChecked():
@@ -412,17 +424,23 @@ class EventDialog(BaseDialog):
             return
 
         meta = json.dumps(self._deadline_meta, ensure_ascii=False) if self._deadline_meta else ""
+        # 只写该类型用得到的日期；其余一律 None，避免一条事件同时占满 5 个日期字段
+        dates = {
+            "occurred_on": None,
+            "planned_on": None,
+            "completed_on": None,
+            "deadline_on": None,
+            "notice_on": None,
+        }
+        for name, field in self._date_fields_for(kind).items():
+            dates[f"{name}_on"] = field.value()
         data = {
             "title": title,
             "kind": kind,
             "category": self._category.currentData() or "",
             "status": self._status.currentData(),
             "issue_id": self._issue_combo.currentData(),
-            "occurred_on": self._occurred_field.value(),
-            "planned_on": self._planned_field.value(),
-            "completed_on": self._completed_field.value(),
-            "deadline_on": self._deadline_field.value(),
-            "notice_on": self._notice_field.value(),
+            **dates,
             "remind_on": remind_on,
             "remind_enabled": self._remind_check.isChecked(),
             "description": self._desc.toPlainText().strip(),

@@ -36,6 +36,7 @@ import shutil
 from pathlib import Path
 from typing import Iterator, Optional
 
+import platformdirs
 from sqlalchemy import create_engine, inspect, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -47,12 +48,19 @@ _ENGINE: Optional[Engine] = None
 _SESSION_FACTORY: Optional[sessionmaker] = None
 
 
+APP_DIR_NAME = "WorkRightsAssistant"
+
+
 def app_home() -> Path:
+    """数据根目录。
+
+    WORKRIGHTS_HOME 优先（测试与便携运行依赖它）；否则交给 platformdirs，
+    Windows 下等价于 %LOCALAPPDATA%\\WorkRightsAssistant，与旧实现逐字节一致。
+    """
     override = os.environ.get("WORKRIGHTS_HOME")
     if override:
         return Path(override)
-    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
-    return Path(base) / "WorkRightsAssistant"
+    return Path(platformdirs.user_data_dir(APP_DIR_NAME, appauthor=False, roaming=False))
 
 
 def paths() -> dict[str, Path]:
@@ -159,10 +167,18 @@ def ensure_schema(engine: Engine | None = None) -> int:
                 if name not in have:
                     conn.execute(text(f'ALTER TABLE {table} ADD COLUMN "{name}" {ddl}'))
         row = conn.execute(text("SELECT COUNT(*) FROM schema_meta")).scalar()
+        applied = conn.execute(text("SELECT MAX(version) FROM schema_meta")).scalar() or 0
         if not row:
             conn.execute(
                 text("INSERT INTO schema_meta (version, applied_at, note) VALUES (:v, :t, :n)"),
                 {"v": SCHEMA_VERSION, "t": dt.datetime.now(), "n": "initial"},
+            )
+        elif int(applied) < SCHEMA_VERSION:
+            # 只加列的迁移也要留痕，否则 MAX(version) 永远停在旧值，
+            # 下次启动无法判断"这一步到底做过没有"。
+            conn.execute(
+                text("INSERT INTO schema_meta (version, applied_at, note) VALUES (:v, :t, :n)"),
+                {"v": SCHEMA_VERSION, "t": dt.datetime.now(), "n": "migrate"},
             )
     return current_version(engine)
 

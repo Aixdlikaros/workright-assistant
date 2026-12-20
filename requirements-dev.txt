@@ -1,0 +1,3 @@
+﻿# 开发期专用，不进 EXE、不参与运行时
+# 仅用于生成 app/content/data/almanac.json（农历/节气/节假日预计算表）
+lunar_python==1.5.0

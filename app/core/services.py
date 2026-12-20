@@ -23,6 +23,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import mimetypes
@@ -30,7 +31,7 @@ import shutil
 import uuid
 from pathlib import Path
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from . import db
@@ -129,11 +130,18 @@ def update_issue(session: Session, issue: Issue, data: dict) -> Issue:
 
 
 def delete_issue(session: Session, issue: Issue) -> None:
-    """删除劳动问题。事件通过外键 SET NULL 保留为独立事件，证据文件不动。"""
-    for event in list(issue.events):
-        event.issue_id = None
+    """删除劳动问题。事件保留为独立事件，证据文件不动。
+
+    不能依赖 issue.events 这个关系集合：它可能是过期缓存，也可能只加载了一部分，
+    一旦漏掉，events.issue_id 就悬空指向已删除的行；SQLite 的 FK 又只在初始化
+    连接上开了 PRAGMA，DELETE 本身不会帮忙置空。所以直接按 id 发一条 UPDATE。
+    """
+    session.execute(
+        update(Event).where(Event.issue_id == issue.id).values(issue_id=None)
+    )
     session.delete(issue)
     session.flush()
+    session.expire_all()
 
 
 def list_issues(session: Session, *, include_closed: bool = True) -> list[Issue]:
@@ -463,11 +471,18 @@ def import_evidence(
     target_name = f"{digest[:10]}_{uuid.uuid4().hex[:8]}_{safe_name}"
     target = db.paths()["evidence"] / target_name
     shutil.copy2(src, target)
+    # 复制后必须回头校验目标文件：磁盘满、写入中断、杀软隔离都会让副本损坏，
+    # 只有核对副本的哈希，记录下来的 sha256 才真的代表"仓库里这份文件"。
+    actual = _sha256(target)
+    if actual != digest or target.stat().st_size != src.stat().st_size:
+        with contextlib.suppress(OSError):
+            target.unlink()
+        raise OSError(f"证据文件复制后校验失败，未保存：{src.name}")
     entry = Evidence(
         display_name=(display_name or src.stem).strip(),
         original_name=src.name,
         stored_path=target_name,
-        sha256=digest,
+        sha256=actual,
         size=target.stat().st_size,
         mime=mimetypes.guess_type(src.name)[0] or "application/octet-stream",
         category=category,
