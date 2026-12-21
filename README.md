@@ -2,6 +2,10 @@
 
 面向普通劳动者的 Windows 桌面工具，把「发生了什么、有什么证据、处理到哪一步、接下来做什么」放在同一块界面上。
 
+**开源地址：<https://github.com/Aixdlikaros/workright-assistant>　·　当前版本 v4.1.0（GPL-3.0）**
+
+> 交接给其他人维护？先看 [docs/14-项目交接文档.md](docs/14-项目交接文档.md)。
+
 [![tests](https://github.com/Aixdlikaros/workright-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/Aixdlikaros/workright-assistant/actions/workflows/tests.yml)
 [![python](https://img.shields.io/badge/python-3.11-blue)](https://www.python.org/downloads/)
 [![license](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
