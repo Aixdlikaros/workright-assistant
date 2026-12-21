@@ -25,7 +25,7 @@ from __future__ import annotations
 
 APP_NAME = "劳动者维权助手"
 APP_NAME_EN = "WorkRights"
-APP_VERSION = "4.0.0"
+APP_VERSION = "4.1.0"
 SCHEMA_VERSION = 1
 
 # ---------------------------------------------------------------- 事件分类
