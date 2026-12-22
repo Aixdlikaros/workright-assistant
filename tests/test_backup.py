@@ -105,3 +105,13 @@ def test_integrity_check_ok_on_clean_data(app_home, session, tmp_path):
     assert report["db_ok"]
     assert report["evidence_total"] == 1
     assert report["ok"], report
+
+
+def test_verify_rejects_zip_slip_member(app_home, session, tmp_path):
+    _seed(session, tmp_path)
+    path = backup.create_backup()
+    with zipfile.ZipFile(path, "a") as zf:
+        zf.writestr("../escape.txt", "boom")
+    report = backup.verify_backup(path)
+    assert not report["ok"]
+    assert any("不安全" in err for err in report["errors"])

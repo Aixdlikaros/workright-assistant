@@ -129,6 +129,27 @@ def create_backup(dest: Path | None = None, *, note: str = "") -> Path:
     return target
 
 
+def _sha256_zip_member(zf: zipfile.ZipFile, name: str) -> str:
+    digest = hashlib.sha256()
+    with zf.open(name, "r") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 256), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _validate_zip_members(zf: zipfile.ZipFile) -> list[str]:
+    bad: list[str] = []
+    for info in zf.infolist():
+        name = info.filename
+        if name.startswith(("/", "\\")) or ":" in name.split("/", 1)[0]:
+            bad.append(name)
+            continue
+        parts = Path(name.replace("\\", "/")).parts
+        if ".." in parts:
+            bad.append(name)
+    return bad
+
+
 def verify_backup(path: str | Path) -> dict:
     """校验备份包：结构、哈希、数据库可打开、表内条数与清单一致。"""
     path = Path(path)
@@ -141,6 +162,10 @@ def verify_backup(path: str | Path) -> dict:
         return result
     try:
         with zipfile.ZipFile(path) as zf:
+            bad_members = _validate_zip_members(zf)
+            if bad_members:
+                result["errors"].append(f"备份包包含不安全的路径：{bad_members[0]}")
+                return result
             names = set(zf.namelist())
             if "manifest.json" not in names:
                 result["errors"].append("备份包缺少 manifest.json，无法校验")
@@ -154,7 +179,7 @@ def verify_backup(path: str | Path) -> dict:
                 if name not in names:
                     result["errors"].append(f"备份包缺少文件：{name}")
                     continue
-                digest = hashlib.sha256(zf.read(name)).hexdigest()
+                digest = _sha256_zip_member(zf, name)
                 result["checked"] += 1
                 if digest != info.get("sha256"):
                     result["errors"].append(f"文件校验不一致：{name}")
@@ -211,41 +236,70 @@ def restore_backup(path: str | Path, *, make_safety_copy: bool = True) -> dict:
 
     path = Path(path)
     paths = db.paths()
-    engine = db.get_engine()
-    engine.dispose()
-    # 先留着当前数据库的副本，再删掉主文件和 WAL/SHM，
-    # 否则旧的 -wal 会在恢复后被重新回放，把刚恢复的数据又盖回去。
     db_file = paths["db"]
-    if db_file.exists():
-        shutil.copy2(db_file, db_file.with_suffix(".db.pre-restore"))
-    failed = []
-    for candidate in (db_file, Path(str(db_file) + "-wal"), Path(str(db_file) + "-shm")):
-        if candidate.exists():
-            try:
-                candidate.unlink()
-            except OSError:
-                failed.append(candidate.name)
-    if failed:
-        return {
-            "ok": False,
-            "message": "无法替换数据库文件（可能还有其他窗口正在使用数据）。请关闭后重试。",
-            "detail": failed,
-        }
+    pre_restore = db_file.with_suffix(".db.pre-restore")
 
     with tempfile.TemporaryDirectory() as tmp:
+        # 先把备份包完整解压到临时目录并确认路径安全，再碰现有数据库。
         with zipfile.ZipFile(path) as zf:
+            bad_members = _validate_zip_members(zf)
+            if bad_members:
+                return {"ok": False, "message": "备份包包含不安全的路径，已取消恢复。", "detail": bad_members[:5]}
             zf.extractall(tmp)
         extracted = Path(tmp)
         src_db = extracted / "workright.db"
         if not src_db.exists():
             return {"ok": False, "message": "备份包内没有数据库文件。"}
-        shutil.copy2(src_db, paths["db"])
+
+        # 先用 SQLite 在线备份保存恢复前快照（含 WAL 中尚未落盘的数据）。
+        pre_restore_saved = False
+        if db_file.exists():
+            try:
+                _snapshot_db(pre_restore)
+                pre_restore_saved = True
+            except Exception:
+                shutil.copy2(db_file, pre_restore)
+                pre_restore_saved = True
+
+        engine = db.get_engine()
+        engine.dispose()
+
+        # 先留着当前数据库的副本，再删掉主文件和 WAL/SHM，
+        # 否则旧的 -wal 会在恢复后被重新回放，把刚恢复的数据又盖回去。
+        failed = []
+        for candidate in (db_file, Path(str(db_file) + "-wal"), Path(str(db_file) + "-shm")):
+            if candidate.exists():
+                try:
+                    candidate.unlink()
+                except OSError:
+                    failed.append(candidate.name)
+        if failed:
+            if pre_restore_saved and not db_file.exists():
+                shutil.copy2(pre_restore, db_file)
+            return {
+                "ok": False,
+                "message": "无法替换数据库文件（可能还有其他窗口正在使用数据）。请关闭后重试。",
+                "detail": failed,
+            }
+
+        try:
+            shutil.copy2(src_db, db_file)
+        except Exception as exc:
+            if pre_restore_saved and pre_restore.exists():
+                shutil.copy2(pre_restore, db_file)
+            return {"ok": False, "message": f"写入数据库文件失败，已尝试恢复原库：{exc}"}
+
         src_ev = extracted / "evidence"
         if src_ev.exists():
-            paths["evidence"].mkdir(parents=True, exist_ok=True)
+            ev_root = paths["evidence"].resolve()
+            ev_root.mkdir(parents=True, exist_ok=True)
             for item in src_ev.iterdir():
-                if item.is_file():
-                    shutil.copy2(item, paths["evidence"] / item.name)
+                if not item.is_file():
+                    continue
+                target = (ev_root / item.name).resolve()
+                if target.parent != ev_root:
+                    continue
+                shutil.copy2(item, target)
 
     db.init_engine()
     db.ensure_schema()

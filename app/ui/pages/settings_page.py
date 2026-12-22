@@ -367,11 +367,11 @@ class SettingsPage(QWidget):
         db.close_all()
         restored = backup.restore_backup(path)
         if not restored["ok"]:
+            db.init_engine()
+            db.ensure_schema()
             self.ctx.session = db.open_session()
             self.ctx.toast(restored["message"], "error")
             return
-        db.init_engine()
-        db.ensure_schema()
         self.ctx.session = db.open_session()
         self.ctx.current_issue_id = None
         self.session_replaced.emit()
