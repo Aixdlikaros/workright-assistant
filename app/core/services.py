@@ -564,6 +564,19 @@ def set_issue_evidence(session: Session, issue: Issue, evidence_ids: list[int]) 
     session.flush()
 
 
+def set_evidence_issues(session: Session, entry: Evidence, issue_ids: list[int]) -> None:
+    wanted = {int(i) for i in issue_ids}
+    current = {issue.id for issue in entry.issues}
+    for issue in list(entry.issues):
+        if issue.id not in wanted:
+            entry.issues.remove(issue)
+    for issue_id in wanted - current:
+        issue = session.get(Issue, issue_id)
+        if issue is not None:
+            entry.issues.append(issue)
+    session.flush()
+
+
 # ------------------------------------------------------------------ 文书
 def create_document(session: Session, issue: Issue, doc_type: str, title: str, content: str) -> Document:
     doc = Document(issue_id=issue.id, doc_type=doc_type, title=title, content=content, status="draft")

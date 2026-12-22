@@ -452,9 +452,7 @@ class EvidencePage(QWidget):
         dialog = EvidenceDialog(self.ctx.window or self, self.ctx.session, entry=self._current)
         if dialog.exec() and dialog.payload:
             services.update_evidence(self.ctx.session, self._current, dialog.payload)
-            from ...core import services as svc
-
-            svc.set_issue_evidence(self.ctx.session, self._current, dialog.payload["issue_ids"])
+            services.set_evidence_issues(self.ctx.session, self._current, dialog.payload["issue_ids"])
             self.ctx.commit("证据信息已更新（原始文件未改动）。")
             self.refresh()
 

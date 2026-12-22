@@ -244,3 +244,13 @@ def test_reminder_notifications_include_deadline_source(session, sample_issue):
     services.update_event(session, event, {"status": "done"})
     again = services.reminder_notifications(session, today=today)
     assert all(item["event"].id != event.id for item in again)
+
+
+def test_set_evidence_issues_updates_links(session, sample_issue, tmp_path):
+    other = services.create_issue(session, {"title": "另一问题", "employer": "乙公司"})
+    source = tmp_path / "proof.txt"
+    source.write_text("evidence", encoding="utf-8")
+    entry = services.import_evidence(session, source, category="contract", issue_ids=[sample_issue.id])
+    assert {i.id for i in entry.issues} == {sample_issue.id}
+    services.set_evidence_issues(session, entry, [other.id])
+    assert {i.id for i in entry.issues} == {other.id}
