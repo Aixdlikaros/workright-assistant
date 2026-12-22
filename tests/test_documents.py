@@ -82,12 +82,28 @@ def test_demand_letter_and_facts_reasons(session, sample_issue):
 
 
 def test_export_docx_writes_file(session, sample_issue, tmp_path):
+    from docx import Document
+
     session.commit()
     _title, text = documents.build(session, sample_issue, "arbitration_application")
     target = tmp_path / "out.docx"
     documents.export_docx(text, target, title="劳动人事争议仲裁申请书")
     assert target.exists()
     assert target.stat().st_size > 2000
+    paras = [p.text for p in Document(str(target)).paragraphs]
+    assert paras[0] == "劳动人事争议仲裁申请书"
+    # 正文第一段（申请人）不得被标题覆盖丢失
+    assert any(p.startswith("申请人：") for p in paras)
+    assert any(p.startswith("被申请人：") for p in paras)
+
+
+def test_export_docx_dedupes_matching_first_line(tmp_path):
+    from docx import Document
+
+    target = tmp_path / "dup.docx"
+    documents.export_docx("劳动人事争议仲裁申请书\n申请人：张三", target, title="劳动人事争议仲裁申请书")
+    paras = [p.text for p in Document(str(target)).paragraphs]
+    assert paras == ["劳动人事争议仲裁申请书", "申请人：张三"]
 
 
 def test_export_txt(session, sample_issue, tmp_path):

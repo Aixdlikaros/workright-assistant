@@ -414,18 +414,29 @@ def export_docx(text: str, path: str | Path, *, title: str = "") -> Path:
     style.font.size = Pt(12)
 
     lines = text.splitlines()
+    title_text = (title or "").strip()
     first = True
+    if title_text:
+        heading = document.add_paragraph()
+        heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        run = heading.add_run(title_text)
+        run.bold = True
+        run.font.size = Pt(18)
+        _apply_font(run, CJK_HEAD_FONT)   # 标题真正用黑体
     for raw in lines:
         line = raw.rstrip()
         if first and line.strip():
-            heading = document.add_paragraph()
-            heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            run = heading.add_run(title or line.strip())
-            run.bold = True
-            run.font.size = Pt(18)
-            _apply_font(run, CJK_HEAD_FONT)   # 标题真正用黑体
             first = False
-            continue
+            if not title_text:
+                heading = document.add_paragraph()
+                heading.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                run = heading.add_run(line.strip())
+                run.bold = True
+                run.font.size = Pt(18)
+                _apply_font(run, CJK_HEAD_FONT)
+                continue
+            if line.strip() == title_text:
+                continue
         if not line.strip():
             document.add_paragraph("")
             continue
